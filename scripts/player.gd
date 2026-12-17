@@ -52,7 +52,7 @@ func _process(_delta: float) -> void:
 	interaction_pose_timer = maxf(0.0, interaction_pose_timer - _delta)
 	if interaction_pose_timer > 0.0:
 		queue_redraw()
-	if GameManager.dialogue_active or GameManager.paused:
+	if not can_move or GameManager.dialogue_active or GameManager.paused:
 		prompt_label.visible = false
 	elif not prompt_label.visible:
 		_update_prompt()
@@ -161,7 +161,7 @@ func play_interaction_animation() -> void:
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact") and not GameManager.dialogue_active and not GameManager.paused:
+	if can_move and event.is_action_pressed("interact") and not GameManager.dialogue_active and not GameManager.paused:
 		var nearest: Interactable = null
 		var nearest_distance := INF
 		for interaction in nearby_interactions:
@@ -185,7 +185,7 @@ func _on_area_exited(area: Area2D) -> void:
 		_update_prompt()
 
 func _update_prompt() -> void:
-	if GameManager.dialogue_active or GameManager.paused:
+	if not can_move or GameManager.dialogue_active or GameManager.paused:
 		prompt_label.visible = false
 		return
 	var nearest: Interactable = null

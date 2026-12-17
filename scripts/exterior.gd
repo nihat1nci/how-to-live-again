@@ -19,20 +19,27 @@ func _ready() -> void:
 	_setup_interactions()
 	_setup_player()
 	_setup_hud()
+	_update_city_objective()
 
 	if not GameManager.city_intro_seen:
 		GameManager.city_intro_seen = true
-		GameManager.set_objective("Reach the bus stop.")
 		hud.show_dialogue([
 			"The door clicks shut behind you.",
 			"No cars. No voices. Only rain.",
 			"One streetlight blinks at the end of the block."
 		])
 		SaveSystem.save_game()
-	elif GameManager.chapter_one_complete:
+
+func _update_city_objective() -> void:
+	# Players may reach the park before the stranger, including in older saves.
+	if GameManager.chapter_one_complete:
 		GameManager.set_objective("Chapter I complete.")
+	elif GameManager.memory_fragment_found:
+		GameManager.set_objective("Use Reflection at the underpass. (Q / left face button)")
+	elif GameManager.mysterious_person_met:
+		GameManager.set_objective("Look for the blue glimmer in the park.")
 	else:
-		hud._on_objective_changed(GameManager.objective)
+		GameManager.set_objective("Reach the bus stop.")
 
 func _setup_world() -> void:
 	world_painter = PixelExteriorPainterScript.new()
@@ -51,6 +58,7 @@ func _setup_world() -> void:
 			Vector2(180 + index * 170, 240),
 			Vector2(140, height)
 		)
+	_create_collision_box("StreetBoundaryTop", Vector2(800, -20), Vector2(1600, 40))
 	_create_collision_box("StreetBoundaryBottom", Vector2(800, 700), Vector2(1600, 40))
 	_create_collision_box("StreetBoundaryLeft", Vector2(-24, 360), Vector2(48, 720))
 	_create_collision_box("StreetBoundaryRight", Vector2(1624, 360), Vector2(48, 720))
@@ -202,7 +210,7 @@ func _on_choice_selected(choice_index: int) -> void:
 				"\"But it isn't the person you think.\"",
 				"They are gone before you can ask another question."
 			])
-		GameManager.set_objective("Look for the blue glimmer in the park.")
+		_update_city_objective()
 		SaveSystem.save_game()
 		return
 	if pending_choice != "cat" or GameManager.stray_helped:
@@ -236,21 +244,22 @@ func _hide_cat() -> void:
 
 func _find_memory_fragment() -> void:
 	if GameManager.memory_fragment_found:
-		hud.show_dialogue(["The blue light is quiet now.", "Press Q to let the reflection return."])
+		hud.show_dialogue(["The blue light is quiet now.", "Use Q or the left face button to toggle Reflection."])
 		return
 	GameManager.memory_fragment_found = true
 	GameManager.reflection_unlocked = true
-	GameManager.reflection_active = true
-	hud.reflection_overlay.visible = true
-	GameManager.set_objective("Use the reflection at the underpass. (Q toggles it)")
+	_update_city_objective()
 	SaveSystem.save_game()
 	hud.show_dialogue([
 		"A small blue shard lies beside the bench.",
 		"Your reflection reaches for it before you do.",
-		"Something inside you answers. Press Q to see the city differently."
+		"Something inside you answers. Press Q or the left face button to see the city differently."
 	])
 
 func _inspect_underpass() -> void:
+	if GameManager.chapter_one_complete:
+		hud.show_dialogue(["The impossible street is quiet again.", "Your phone has no signal. It still shows one new message."])
+		return
 	if not GameManager.reflection_unlocked:
 		hud.show_dialogue([
 			"The underpass descends into a wall of darkness.",
@@ -258,17 +267,14 @@ func _inspect_underpass() -> void:
 		])
 		return
 	if not GameManager.reflection_active:
-		hud.show_dialogue(["Only wet concrete and old posters.", "Press Q. The blue reflection is waiting."])
-		return
-	if GameManager.chapter_one_complete:
-		hud.show_dialogue(["The impossible street is quiet again.", "Your phone has no signal. It still shows one new message."])
+		hud.show_dialogue(["Only wet concrete and old posters.", "Press Q or the left face button. The blue reflection is waiting."])
 		return
 	_complete_chapter()
 
 func _complete_chapter() -> void:
 	world_painter.start_impossible_event()
 	GameManager.chapter_one_complete = true
-	GameManager.set_objective("Chapter I complete.")
+	_update_city_objective()
 	SaveSystem.save_game()
 	hud.show_dialogue([
 		"The lights in every window turn on at once.",

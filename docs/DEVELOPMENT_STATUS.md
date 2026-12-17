@@ -2,9 +2,17 @@
 
 ## Milestone
 
-`v0.0.1 - The Awakening`
+`v0.0.2 - The Awakening`
 
-## Completed and validated
+## Verified in Godot 4.8 headless tests for v0.0.2
+
+- New and resumed games can leave the apartment after finding both clues in either order.
+- The apartment doorway and the northern edge of the street block movement outside the map.
+- The city restores the correct objective after out-of-order exploration and stale saves.
+- Reflection requires a manual input. Simulated keyboard and controller events both complete the underpass sequence.
+- Legacy saves, backup recovery and invalid data handling are covered by `tests/progression_test.tscn`.
+
+## Implemented features
 
 - Godot 4.8-stable project configuration
 - Main menu
@@ -18,13 +26,13 @@
 - Locked apartment door
 - Exterior rainy street scene
 - Pause, save, and main-menu return controls
-- JSON save foundation
+- Versioned JSON saves with a previous checkpoint
 - Headless scene loading validation
 - Internal 960x540 pixel-art render viewport
 - Procedural original apartment pixel-art environment layer
 - Procedural original exterior pixel-art environment layer
 - Animated 32x48-style procedural protagonist sprite
-- 1920x1080 game window with a 960x540 pixel-art render viewport
+- Resizable 1280x720 default window with F11 fullscreen toggle
 - Typewriter dialogue, compact readable text, pause controls, and a two-option choice panel
 - Expanded apartment prologue with optional environmental clues and a one-time phone/photo door puzzle
 - Chapter I city route with a mysterious stranger, an optional stray-cat choice, a memory fragment, a reflection ability, and an ending hook
@@ -42,6 +50,6 @@
 
 1. Open `project.godot` in Godot 4.8-stable.
 2. Press F5 and verify the opening sequence.
-3. Advance dialogue with E or Escape.
-4. Inspect the phone and photograph, then approach and interact with the door.
-5. Press Escape to open pause controls.
+3. Advance dialogue with E or Enter. Inspect the phone and photograph.
+4. Press Escape, return to the main menu and choose Continue. Interact with the unlocked apartment door.
+5. Visit the park and bus stop in either order. Toggle Reflection with Q and inspect the underpass.

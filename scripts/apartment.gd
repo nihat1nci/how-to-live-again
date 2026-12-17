@@ -6,9 +6,8 @@ const PixelRoomPainterScript := preload("res://scripts/pixel_room_painter.gd")
 
 var player: CharacterBody2D
 var hud: CanvasLayer
-var black_overlay: Node
+@onready var black_overlay: ColorRect = $Transition/BlackOverlay
 var room_painter: Node2D
-var opening_sequence_finished: bool = false
 
 func _ready() -> void:
 	GameManager.paused = false
@@ -36,8 +35,8 @@ func _setup_room() -> void:
 	_create_wall("WallTop", Vector2(640, 40), Vector2(1160, 32))
 	_create_wall("WallBottom", Vector2(640, 680), Vector2(1160, 32))
 	_create_wall("WallLeft", Vector2(80, 360), Vector2(32, 650))
-	_create_wall("WallRightTop", Vector2(1200, 180), Vector2(32, 290))
-	_create_wall("WallRightBottom", Vector2(1200, 590), Vector2(32, 210))
+	# The door is an interaction, so its threshold must still stop movement.
+	_create_wall("WallRight", Vector2(1200, 360), Vector2(32, 650))
 
 	_create_furniture("Bed", Vector2(256, 188), Vector2(240, 164))
 	_create_furniture("BedsideTable", Vector2(408, 280), Vector2(80, 56))
@@ -73,10 +72,9 @@ func _setup_hud() -> void:
 	add_child(hud)
 
 func _start_opening_sequence() -> void:
-	black_overlay = _create_rect("BlackOverlay", Vector2(640, 360), Vector2(1280, 720), Color.BLACK, false)
-	black_overlay.z_index = 100
-	add_child(black_overlay)
-	hud.dialogue_finished.connect(_on_opening_dialogue_finished)
+	black_overlay.color = Color.BLACK
+	black_overlay.show()
+	hud.dialogue_finished.connect(_on_opening_dialogue_finished, CONNECT_ONE_SHOT)
 	hud.show_dialogue([
 		"Rain.",
 		"Somewhere between yesterday and tomorrow...",
@@ -85,16 +83,13 @@ func _start_opening_sequence() -> void:
 	])
 
 func _on_opening_dialogue_finished() -> void:
-	if not opening_sequence_finished:
-		opening_sequence_finished = true
-		hud.dialogue_finished.disconnect(_on_opening_dialogue_finished)
-		var tween := create_tween()
-		tween.tween_property(black_overlay, "color:a", 0.0, 1.8)
-		tween.tween_callback(func() -> void:
-			black_overlay.visible = false
-			player.can_move = true
-			GameManager.set_objective("Read the phone message, then inspect the photograph.")
-		)
+	var tween := create_tween()
+	tween.tween_property(black_overlay, "color:a", 0.0, 1.8)
+	tween.tween_callback(func() -> void:
+		black_overlay.hide()
+		player.can_move = true
+		_update_apartment_objective()
+	)
 
 func _inspect_clock() -> void:
 	hud.show_dialogue(["The clock stopped at 03:17.", "You have the uneasy feeling that it has been waiting for you."])
@@ -180,14 +175,14 @@ func _try_door() -> void:
 	hud.dialogue_finished.connect(_fade_to_exterior, CONNECT_ONE_SHOT)
 
 func _fade_to_exterior() -> void:
-	black_overlay.visible = true
+	player.can_move = false
+	black_overlay.show()
 	var tween := create_tween()
 	tween.tween_property(black_overlay, "color:a", 1.0, 0.8)
 	tween.tween_callback(_enter_exterior)
 
 func _enter_exterior() -> void:
 	GameManager.change_scene("res://scenes/exterior.tscn")
-	SaveSystem.save_game()
 
 func _create_wall(wall_name: String, position: Vector2, size: Vector2) -> void:
 	var wall := _create_rect(wall_name, position, size, Color.TRANSPARENT, true)
@@ -232,6 +227,7 @@ func _create_interactable(interaction_name: String, position: Vector2, size: Vec
 	add_child(interaction)
 
 func _on_interaction_triggered(callback: Callable) -> void:
-	if is_instance_valid(player):
-		player.play_interaction_animation()
+	if not player.can_move:
+		return
+	player.play_interaction_animation()
 	callback.call()

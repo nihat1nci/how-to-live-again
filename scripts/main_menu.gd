@@ -3,7 +3,11 @@ extends Control
 @onready var continue_button: Button = $CenterContainer/Panel/VBox/ContinueButton
 
 func _ready() -> void:
-	continue_button.disabled = not FileAccess.file_exists(SaveSystem.SAVE_PATH)
+	var checkpoint := SaveSystem.available_save_path()
+	continue_button.disabled = checkpoint.is_empty()
+	if checkpoint.ends_with(".bak"):
+		continue_button.text = "Continue from backup"
+	$CenterContainer/Panel/VBox/NewGameButton.grab_focus()
 
 func _on_new_game_pressed() -> void:
 	GameManager.reset_milestone_state()
