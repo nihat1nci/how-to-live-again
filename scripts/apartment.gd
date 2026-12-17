@@ -2,6 +2,7 @@ extends Node2D
 
 const PlayerScene := preload("res://scenes/player.tscn")
 const HUDScene := preload("res://scenes/hud.tscn")
+const PixelRoomPainterScript := preload("res://scripts/pixel_room_painter.gd")
 
 var player: CharacterBody2D
 var hud: CanvasLayer
@@ -19,7 +20,11 @@ func _ready() -> void:
 		hud._on_objective_changed(GameManager.objective)
 
 func _setup_room() -> void:
+	var painter: Node2D = PixelRoomPainterScript.new()
+	painter.z_index = -10
+	add_child(painter)
 	var floor := _create_rect("Floor", Vector2(640, 360), Vector2(1160, 620), Color(0.095, 0.105, 0.135, 1), false)
+	floor.z_index = -20
 	add_child(floor)
 	_create_wall("WallTop", Vector2(640, 40), Vector2(1160, 32))
 	_create_wall("WallBottom", Vector2(640, 680), Vector2(1160, 32))
@@ -48,7 +53,7 @@ func _setup_player() -> void:
 	player.can_move = false
 	add_child(player)
 	var camera := Camera2D.new()
-	camera.zoom = Vector2(1.25, 1.25)
+	camera.zoom = Vector2(1.0, 1.0)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
 	player.add_child(camera)

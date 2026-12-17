@@ -2,6 +2,7 @@ extends Node2D
 
 const PlayerScene := preload("res://scenes/player.tscn")
 const HUDScene := preload("res://scenes/hud.tscn")
+const PixelExteriorPainterScript := preload("res://scripts/pixel_exterior_painter.gd")
 
 var rain_drops: Array[ColorRect] = []
 
@@ -22,10 +23,14 @@ func _ready() -> void:
 	hud.dialogue_finished.connect(func() -> void: pass, CONNECT_ONE_SHOT)
 
 func _setup_world() -> void:
+	var painter: Node2D = PixelExteriorPainterScript.new()
+	painter.z_index = -10
+	add_child(painter)
 	var sky := ColorRect.new()
 	sky.position = Vector2.ZERO
 	sky.size = Vector2(1600, 720)
 	sky.color = Color(0.035, 0.055, 0.075, 1)
+	sky.z_index = -20
 	add_child(sky)
 
 	for index in range(9):

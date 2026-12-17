@@ -20,6 +20,10 @@
 - Pause, save, and main-menu return controls
 - JSON save foundation
 - Headless scene loading validation
+- Internal 640x360 pixel-art presentation settings
+- Procedural original apartment pixel-art environment layer
+- Procedural original exterior pixel-art environment layer
+- Animated 32x48-style procedural protagonist sprite
 
 ## Requires local verification
 
