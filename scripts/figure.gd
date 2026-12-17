@@ -175,7 +175,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var view := 2 if absf(facing.x) > absf(facing.y) else (1 if facing.y < 0 else 0)
 	var flip := -1.0 if facing.x < 0 and view == 2 else 1.0
-	var stride := roundf(sin(phase) * 4.0)
+	var stride := roundf(sin(phase) * 3.0)
 	var bob := roundf(absf(sin(phase))) if moving else roundf(0.5 + sin(elapsed * 2.5) * 0.5)
 	if wet_street and not stranger:
 		# The rain breaks the reflected silhouette into dark bands at the feet.
@@ -187,13 +187,25 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 22, Color("#030912", 0.57))
 	draw_set_transform(Vector2.ZERO, 0, Vector2(2 * flip, 2))
 	for side in [-1, 1]:
-		var foot_x: float = side * 3.0
-		if view == 2:
-			foot_x = side * (stride * 1.35 if moving else 1.5)
-		var step := maxf(0.0, stride * side * 0.7)
+		var foot_x := float(side) * (1.5 if view == 2 else 3.0)
+		var foot_y := -2.0
+		var knee_x := roundf(foot_x * 0.6) + (1 if view == 2 else 0)
+		var knee_y := -7.0
+		if moving:
+			var leg_phase := sin(phase + (PI if side == 1 else 0.0))
+			var advance := roundf(leg_phase * 2.0)
+			var lift := roundf(maxf(0.0, leg_phase) * 2.0)
+			if view == 2:
+				foot_x += advance
+				knee_x = roundf(foot_x * 0.6) + 1
+				knee_y -= lift * 0.45
+			else:
+				var forward_y := -1.0 if view == 1 else 1.0
+				foot_y += forward_y * advance * 0.75 - lift
+				knee_y += forward_y * advance * 0.4 - lift * 0.45
 		var hip := Vector2(side * 2, -13)
-		var knee := Vector2(roundf(foot_x * 0.6) + (1 if view == 2 else 0), -7 - floorf(step))
-		var foot := Vector2(roundf(foot_x), -2 - floorf(step))
+		var knee := Vector2(knee_x, knee_y)
+		var foot := Vector2(roundf(foot_x), roundf(foot_y))
 		var leg := PackedVector2Array([hip, knee, foot])
 		draw_polyline(leg, Color("#060e19"), 5)
 		draw_polyline(leg, Color("#293850") if side == 1 else Color("#1c293d"), 3)
