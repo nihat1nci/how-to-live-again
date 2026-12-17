@@ -18,13 +18,12 @@ func _ready() -> void:
 	_setup_player()
 	_setup_hud()
 
-	if GameManager.objective == "":
+	var has_apartment_progress := GameManager.phone_read or GameManager.photograph_seen or GameManager.door_unlocked
+	if GameManager.objective == "" and not has_apartment_progress:
 		_start_opening_sequence()
 	else:
 		player.can_move = true
-		hud._on_objective_changed(GameManager.objective)
-		if GameManager.door_unlocked:
-			room_painter.unlock_door()
+		_update_apartment_objective()
 
 func _setup_room() -> void:
 	room_painter = PixelRoomPainterScript.new()
@@ -40,24 +39,24 @@ func _setup_room() -> void:
 	_create_wall("WallRightTop", Vector2(1200, 180), Vector2(32, 290))
 	_create_wall("WallRightBottom", Vector2(1200, 590), Vector2(32, 210))
 
-	_create_furniture("Bed", Vector2(128, 172), Vector2(120, 110))
-	_create_furniture("Sofa", Vector2(632, 566), Vector2(150, 42))
-	_create_furniture("Table", Vector2(560, 390), Vector2(88, 30))
-	_create_furniture("KitchenCounter", Vector2(1030, 180), Vector2(88, 32))
-	_create_furniture("BathroomWall", Vector2(1030, 520), Vector2(76, 80))
+	_create_furniture("Bed", Vector2(256, 188), Vector2(240, 164))
+	_create_furniture("BedsideTable", Vector2(408, 280), Vector2(80, 56))
+	_create_furniture("Sofa", Vector2(820, 538), Vector2(296, 116))
+	_create_furniture("Table", Vector2(576, 390), Vector2(184, 88))
+	_create_furniture("KitchenCounter", Vector2(1038, 220), Vector2(180, 28))
+	_create_furniture("RefrigeratorBody", Vector2(1070, 286), Vector2(80, 96))
+	_create_furniture("BathroomSink", Vector2(1084, 548), Vector2(100, 92))
 
 	_create_interactable("FrozenClock", Vector2(448, 70), Vector2(58, 50), "Inspect the frozen clock", _inspect_clock)
 	_create_interactable("Television", Vector2(840, 292), Vector2(88, 54), "Watch the television", _inspect_television)
-	_create_interactable("Photograph", Vector2(560, 372), Vector2(44, 38), "Inspect the photograph", _inspect_photograph)
-	_create_interactable("Phone", Vector2(648, 548), Vector2(48, 38), "Read the phone", _inspect_phone)
+	_create_interactable("Photograph", Vector2(548, 403), Vector2(76, 120), "Inspect the photograph", _inspect_photograph)
+	_create_interactable("Phone", Vector2(648, 530), Vector2(48, 38), "Read the phone", _inspect_phone)
 	_create_interactable("Mirror", Vector2(1088, 448), Vector2(48, 76), "Look in the mirror", _inspect_mirror)
 	_create_interactable("Window", Vector2(816, 126), Vector2(116, 72), "Look through the window", _inspect_window)
-	_create_interactable("Notebook", Vector2(600, 372), Vector2(42, 32), "Read the notebook", _inspect_notebook)
+	_create_interactable("Notebook", Vector2(612, 403), Vector2(38, 120), "Read the notebook", _inspect_notebook)
 	_create_interactable("Refrigerator", Vector2(1056, 250), Vector2(68, 72), "Open the refrigerator", _inspect_refrigerator)
 	_create_interactable("LockedDrawer", Vector2(380, 264), Vector2(48, 42), "Try the bedside drawer", _inspect_drawer)
 	_create_interactable("ApartmentDoor", Vector2(1184, 390), Vector2(48, 96), "Try the apartment door", _try_door)
-
-	_create_rain_marker()
 
 func _setup_player() -> void:
 	player = PlayerScene.instantiate()
@@ -66,7 +65,7 @@ func _setup_player() -> void:
 	add_child(player)
 	var camera := Camera2D.new()
 	camera.position = Vector2(640, 360)
-	camera.zoom = Vector2(0.75, 0.75)
+	camera.zoom = Vector2(0.8, 0.8)
 	add_child(camera)
 
 func _setup_hud() -> void:
@@ -81,7 +80,8 @@ func _start_opening_sequence() -> void:
 	hud.show_dialogue([
 		"Rain.",
 		"Somewhere between yesterday and tomorrow...",
-		"I forgot what it meant to be alive."
+		"I forgot what it meant to be alive.",
+		"03:17. A phone vibrates in the dark."
 	])
 
 func _on_opening_dialogue_finished() -> void:
@@ -93,7 +93,7 @@ func _on_opening_dialogue_finished() -> void:
 		tween.tween_callback(func() -> void:
 			black_overlay.visible = false
 			player.can_move = true
-			GameManager.set_objective("Look around the apartment.")
+			GameManager.set_objective("Read the phone message, then inspect the photograph.")
 		)
 
 func _inspect_clock() -> void:
@@ -103,18 +103,51 @@ func _inspect_television() -> void:
 	hud.show_dialogue(["The television wakes with a hiss of static.", "For one blink, a figure stands behind you.", "When you turn around, the room is empty."])
 
 func _inspect_photograph() -> void:
-	var lines: Array = ["A photograph rests in the frame.", "Someone has scratched one face away.", "You remember the shape of their hand holding yours."]
+	var lines: Array = [
+		"A photograph, worn smooth at the corners.",
+		"You are beneath a bus shelter. Someone beside you has been scratched out.",
+		"On the back, in your handwriting: \"03:17. If I call, answer.\""
+	]
+	var door_was_locked := not GameManager.door_unlocked
 	GameManager.photograph_seen = true
-	_append_door_unlock(lines)
+	_update_apartment_objective()
+	if door_was_locked and GameManager.door_unlocked:
+		lines.append("The latch releases with a quiet click.")
+		lines.append("The rain and the city wait beyond the door.")
 	hud.show_dialogue(lines)
 	SaveSystem.save_game()
 
 func _inspect_phone() -> void:
-	var lines: Array = ["The phone vibrates in your palm.", "UNKNOWN: \"You survived.\"", "UNKNOWN: \"Now learn how to live again.\""]
+	var door_was_locked := not GameManager.door_unlocked
 	GameManager.phone_read = true
-	_append_door_unlock(lines)
-	hud.show_dialogue(lines)
+	_update_apartment_objective()
+	var message := "You survived.\n\nThe person beside you is waiting at the bus stop.\n\nThe photograph will tell you who to find."
+	if door_was_locked and GameManager.door_unlocked:
+		message = "You remembered enough.\n\nThe lock has released. Find the person from the photograph before 03:17."
+	elif GameManager.door_unlocked:
+		message = "The door is open.\n\nFind the person in the photograph at the bus stop."
+	elif GameManager.photograph_seen:
+		message = "That face is missing from the photograph, not from your memory.\n\nThe door must remember."
+	hud.show_phone_message("UNKNOWN", message)
 	SaveSystem.save_game()
+
+func _update_apartment_objective() -> void:
+	if GameManager.door_unlocked or GameManager.is_exit_puzzle_complete():
+		if not GameManager.door_unlocked:
+			GameManager.unlock_apartment_door()
+		else:
+			GameManager.set_objective("Leave through the apartment door to reach the city.")
+		room_painter.unlock_door()
+		room_painter.set_objective_highlight("")
+	elif GameManager.phone_read:
+		GameManager.set_objective("Inspect the photograph to open the apartment door.")
+		room_painter.set_objective_highlight("photograph")
+	elif GameManager.photograph_seen:
+		GameManager.set_objective("Read the incoming message on your phone.")
+		room_painter.set_objective_highlight("phone")
+	else:
+		GameManager.set_objective("Read the phone message, then inspect the photograph.")
+		room_painter.set_objective_highlight("phone")
 
 func _inspect_mirror() -> void:
 	hud.show_dialogue(["Your reflection moves a moment late.", "It looks toward the apartment door.", "You do not."])
@@ -123,7 +156,10 @@ func _inspect_window() -> void:
 	hud.show_dialogue(["The rain runs upward across the glass.", "Somewhere outside, a streetlight flickers three times."])
 
 func _inspect_notebook() -> void:
-	hud.show_dialogue(["A line is written in your handwriting:", "\"If I forget again, start with the photograph.\""])
+	hud.show_dialogue([
+		"An entry in your handwriting: \"03:17. The last bus stops once.\"",
+		"Below it: \"If the blue light appears, trust what the puddle remembers.\""
+	])
 
 func _inspect_refrigerator() -> void:
 	hud.show_dialogue(["A half-empty carton. A takeout box gone cold.", "Someone planned to come back for dinner."])
@@ -131,16 +167,14 @@ func _inspect_refrigerator() -> void:
 func _inspect_drawer() -> void:
 	hud.show_dialogue(["The drawer is locked.", "A small paper tag reads: 03:17.", "The keyhole is empty."])
 
-func _append_door_unlock(lines: Array) -> void:
-	if GameManager.is_exit_puzzle_complete() and not GameManager.door_unlocked:
-		GameManager.unlock_apartment_door()
-		room_painter.unlock_door()
-		lines.append("A soft click comes from the entrance.")
-		lines.append("Find a way outside.")
-
 func _try_door() -> void:
 	if not GameManager.door_unlocked:
-		hud.show_dialogue(["The door will not open.", "Something important is missing from this room."])
+		if not GameManager.phone_read and not GameManager.photograph_seen:
+			hud.show_dialogue(["The lock holds fast.", "Your phone and the scratched photograph may be connected to the missing key."])
+		elif not GameManager.phone_read:
+			hud.show_dialogue(["The lock holds fast.", "An unread message waits on your phone."])
+		else:
+			hud.show_dialogue(["The lock holds fast.", "The missing face in the photograph still feels important."])
 		return
 	hud.show_dialogue(["The lock releases.", "Cold rain waits beyond the threshold."])
 	hud.dialogue_finished.connect(_fade_to_exterior, CONNECT_ONE_SHOT)
@@ -194,13 +228,10 @@ func _create_interactable(interaction_name: String, position: Vector2, size: Vec
 	rectangle.size = size
 	shape.shape = rectangle
 	interaction.add_child(shape)
-	interaction.interacted.connect(callback)
+	interaction.interacted.connect(_on_interaction_triggered.bind(callback))
 	add_child(interaction)
 
-func _create_rain_marker() -> void:
-	var rain := Label.new()
-	rain.text = "03:17  /  THE RAIN IS FALLING THE WRONG WAY"
-	rain.position = Vector2(790, 78)
-	rain.modulate = Color(0.56, 0.68, 0.77, 0.8)
-	rain.add_theme_font_size_override("font_size", 11)
-	add_child(rain)
+func _on_interaction_triggered(callback: Callable) -> void:
+	if is_instance_valid(player):
+		player.play_interaction_animation()
+	callback.call()

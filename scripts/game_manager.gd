@@ -48,7 +48,7 @@ func unlock_apartment_door() -> void:
 	if door_unlocked:
 		return
 	door_unlocked = true
-	set_objective("Find a way outside.")
+	set_objective("Leave through the apartment door to reach the city.")
 
 func change_scene(scene_path: String) -> void:
 	current_scene_path = scene_path
@@ -56,4 +56,3 @@ func change_scene(scene_path: String) -> void:
 	paused = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(scene_path)
-

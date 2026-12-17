@@ -6,9 +6,17 @@ var impossible_event: bool = false
 var event_time: float = 0.0
 var stranger_gone: bool = false
 var cat_gone: bool = false
+var lightning_timer: float = 9.0
+var lightning_flash: float = 0.0
 
 func _process(delta: float) -> void:
 	animation_clock += delta
+	lightning_timer -= delta
+	if lightning_timer <= 0.0:
+		lightning_flash = 0.3
+		lightning_timer = randf_range(9.0, 17.0)
+	if lightning_flash > 0.0:
+		lightning_flash = maxf(0.0, lightning_flash - delta)
 	if impossible_event:
 		event_time += delta
 	if animation_clock >= 0.11:
@@ -50,8 +58,19 @@ func _draw() -> void:
 	_draw_underpass()
 	_draw_puddles()
 	_draw_rain()
+	_draw_lightning()
 	if impossible_event:
 		_draw_impossible_event()
+
+func _draw_lightning() -> void:
+	if lightning_flash <= 0.0:
+		return
+	var flash_alpha := minf(lightning_flash * 0.24, 0.08)
+	draw_rect(Rect2(0, 0, 800, 360), Color(0.63, 0.76, 0.94, flash_alpha))
+	var bolt_color := Color(0.78, 0.87, 0.98, minf(lightning_flash * 0.7, 0.2))
+	draw_line(Vector2(300, 8), Vector2(286, 28), bolt_color, 2)
+	draw_line(Vector2(286, 28), Vector2(296, 28), bolt_color, 2)
+	draw_line(Vector2(296, 28), Vector2(280, 54), bolt_color, 2)
 
 func _draw_buildings() -> void:
 	for building_index in range(7):
