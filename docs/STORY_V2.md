@@ -1,0 +1,53 @@
+# How to Live Again v2 geliştirme kaydı
+
+Kaynak metnin 42 sahnesi ile uygulama rehberi birlikte okundu. Karşılaştırma noktası `953decb`. Kurallar, örnek oynanışın gösterdiği sıraya göre önceliklidir.
+
+| Kimlik | Önceki karşılık | Gerekli değişiklik |
+| --- | --- | --- |
+| P01 | `scenes/apartment.tscn`, `scripts/apartment.gd` | Telefonla başlayan açılışı yatağa taşı. Vuruş, takvim, tavan ve fincanı ekle. |
+| P02 | `scripts/pixel_room_painter.gd`, `scripts/apartment.gd` | Durak fotoğrafını kıyı anısına çevir. Aynayı, notu, tabakları ve televizyonu ayır. |
+| P03 | `scripts/apartment.gd`, `scripts/game_manager.gd` | Telefon ve fotoğraf tek başına yeterliydi. Çekmece ve ev anahtarı, bilet ve başlık eksikti. |
+| I01 | `scenes/exterior.tscn`, `scripts/exterior.gd` | Koridor ve markete giriş yoktu. Kedi yalnız bir diyalog seçeneğiydi. |
+| I02 | `scripts/exterior.gd`, `scripts/pixel_exterior_painter.gd` | Yabancı yalnız duraktaydı. Sorular, park girişi ve uyarı değişecek. |
+| I03 | Aynı sokaktaki park resmi | Mara, bank, sulama ve çay yoktu. |
+| I04 | Sokaktaki mavi parça ve HUD | Salıncak anısı, isim, simge, tekrar ve günlük yoktu. |
+| I05 | Kapalı kafe | Yansıma iki ayrı odak noktasında işleyecek. |
+| I06 | Kulübe ve altgeçit | Tek tetikle biten bölümde üç çağrı dalı, iki geçiş, yan merdiven ve okul eksikti. |
+| II01–II07 | Yok | Okul, yön bulma, çizim ve harita, çocukluk evi, yeşil, müzik şeridi ve salon |
+| III01–III07 | Yok | İki hastane gecesini ayıran ipuçları, gölge, kırmızı, Noah, sarı, peron ve 0317 |
+| IV01–IV07 | Yok | Göl, sinema, arşiv, mor, köprüde üç rota ve korunmuş karar kaydı |
+| V01–V03 | Yok | Değişen sokak, açık kafe, oda ve ikinci karar kaydı |
+| A01, B01, C01, D01, E01–E05 | Yok | Nesne onayı, kaşık telafisi, ayrı döngü ve dört çizimle prova. Puanla otomatik final seçilmez. |
+
+Mevcut `scripts/player.gd`, `scripts/hud.gd`, `scripts/save_system.gd` ve `scripts/sound.gd` genişletildi. Mevcut oyuncu, diyalog sistemi, yönlü yürüyüş animasyonu, 960 × 540 tasarım alanı ve önceki çizimler korundu.
+
+## Sahne ve kayıt kararları
+
+- Prologdaki fotoğraf mevcut sehpa çiziminde kaldı. Çekmece komodinde. Salonun ortasından yürümek veya televizyona yaklaşmak tek seferlik ekran olayını tetikler.
+- Çekmece açıldığında ev anahtarı ve bilet birlikte kaydedilir. Salıncak anısı bittiğinde isim ve mavi odak da tek işlemde kaydedilir. Salıncak anısının tekrarında eşya ve anı sayıları değişmez.
+- Kediye mama vermek için paketi bırakıp geri çekilmek gerekir. Kedi güveni, banka yardım, sulama ve ortak çay ayrı olaylardır. İkisi günlükte park çizimini, dördü isteğe bağlı kahve sohbetini açar. Bu olayların hiçbiri okula gitmek için gerekli değildir.
+- Kulübenin ilk zili kafeden duyulur. Son iki zil oyuncu kulübenin yakınındayken sayılır. Normal yürüme süresi erken cevap seçeneğini tüketmez. Kulübeyi atlayan oyuncu okul yönünü arızalı anonstan alır.
+- I06 sonunda eski sokak düzeni geri gelir. Oyuncu okulu tekrar inceleyebilir. II01'e geçiş ve sonraki bölümlerin koşulları henüz uygulanmadı.
+- Eski kayıtların ilk sürümdeki telefon ve parça bilgileri yeni ön koşullara dönüştürülür. Bitmiş birinci bölüm okul eşiğine bağlanır. İsteğe bağlı banka yardım ve sulama kendiliğinden verilmez. Sahne adı, hedef metni veya geçici menü kilidi dosyadan doğrudan yüklenmez.
+- Sesler özgün sentezdir. Telefon, anons ve konuşma metinleri altyazıyla verilir. Seslendirme yapılmadı. Anıların sunumu resimli kareler ve oyun içi hareketlerden oluşur.
+
+## Kabul testleri
+
+Aşağıdaki durumlar belgedeki testlerin tamamı için geçerlidir. Kapsamı sonraki bölümlere uzanan bir teste yalnız ilk kısmı denendiği için geçti denmedi.
+
+| Test | Durum | Kapsam |
+| --- | --- | --- |
+| T01 | Geçti | Erken kapı, küçük anahtar, çekmece, telefon, fotoğraf, başlık ve mesajın günlükte kalması |
+| T02 | Tamamı çalıştırılmadı | Yardımsız rota I06 sonuna kadar geçti. Anons ve mavi odak doğrulandı. II05 ve V01 yok. |
+| T03 | Tamamı çalıştırılmadı | Sessiz sabit görüntü modunda el izi ve salıncak geçti. III02 gölgesi ve doygunluk ayarı henüz yok. |
+| T04 | Çalıştırılmadı | II03 sınıfı yok. |
+| T05 | Çalıştırılmadı | Noah, sarı ve IV02 doğrulaması yok. |
+| T06 | Çalıştırılmadı | Peron ve 0317 geçici zaman değişimi yok. |
+| T07 | Çalıştırılmadı | V03 nesne onayları ve A, B, C finalleri yok. |
+| T08 | Çalıştırılmadı | IV07 kararı, D ve ayrı döngü kaydı yok. |
+| T09 | Çalıştırılmadı | Melodi, prova telafisi ve E rotası yok. |
+| T10 | Tamamı çalıştırılmadı | Seçimde duraklatma ve salıncak anısının ortasında kaydedip dönme geçti. Köprü ve son oda henüz yok. |
+
+## İlk oyuncu denemesi
+
+İpucunu fark etme, çözümü uygulama, diyalog okuma ve isteğe bağlı keşif sürelerini ayrı kaydet. Okul eşiğinde oyuncunun Elias hakkında bildiği ve tahmin ettiği şeyleri kendi sözcükleriyle anlatmasını iste. Sonraki bölümlerde hastane çıkarımını ve son kararı ayrıca sor. Otomatik testlerin hızlı geçişlerini bu ölçümlere katma.

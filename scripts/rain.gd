@@ -3,6 +3,7 @@ extends Node2D
 # A single draw list for two depths of rain, with smaller ripples on the road.
 var extent := Vector2(1600, 720)
 var on_title := false
+var reverse := false
 var elapsed := 0.0
 
 func _process(delta: float) -> void:
@@ -14,7 +15,7 @@ func _draw() -> void:
 	for i in count:
 		var depth := float(i % 7) / 6.0
 		var speed := lerpf(165.0, 470.0, depth)
-		var distance := elapsed * speed
+		var distance := elapsed * speed * (-1.0 if reverse else 1.0)
 		var x := fposmod(i * 389.23 - distance * 0.16, extent.x)
 		var y := fposmod(i * 117.37 + distance, extent.y + 20.0) - 20.0
 		var alpha := 0.08 + depth * 0.23

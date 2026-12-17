@@ -24,7 +24,7 @@ func _ready() -> void:
 	panel.position = (get_viewport().get_visible_rect().size - panel.size) / 2
 	panel.add_theme_stylebox_override("panel", UI.panel(Color("#081420fa"), UI.AMBER))
 	add_child(panel)
-	var title := _label("Audio", Vector2(36, 21), 24, UI.font(["Georgia", "DejaVu Serif"]))
+	var title := _label(GameManager.t("MENU.AUDIO"), Vector2(36, 21), 24, UI.font(["Georgia", "DejaVu Serif"]))
 	title.add_theme_color_override("font_color", UI.AMBER)
 	var y := 83
 	for bus in Sound.DEFAULTS:
@@ -32,7 +32,7 @@ func _ready() -> void:
 		y += 45
 	var done := Button.new()
 	done.name = "Done"
-	done.text = "Done"
+	done.text = GameManager.t("MENU.DONE")
 	done.position = Vector2(36, 274)
 	done.size = Vector2(404, 40)
 	UI.button(done)
@@ -52,7 +52,7 @@ func _label(value: String, at: Vector2, points: int, font: Font) -> Label:
 	return label
 
 func _slider(bus: String, y: int) -> void:
-	_label(bus, Vector2(36, y - 4), 16, face)
+	_label(GameManager.t("MENU." + bus), Vector2(36, y - 4), 16, face)
 	var amount := _label("%d%%" % Sound.levels[bus], Vector2(382, y - 2), 14, readout)
 	amount.size.x = 58
 	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

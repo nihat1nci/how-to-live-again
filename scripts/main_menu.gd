@@ -11,8 +11,10 @@ func _ready() -> void:
 	$Options/AudioButton.pressed.connect(_open_audio)
 	var checkpoint := SaveSystem.available_save_path()
 	continue_button.disabled = checkpoint.is_empty()
-	if checkpoint.ends_with(".bak"):
-		continue_button.text = "Continue from backup"
+	$Options/LanguageButton.pressed.connect(func(): GameManager.set_preferences(1 - GameManager.language, GameManager.still_mode))
+	$Options/MotionButton.pressed.connect(func(): GameManager.set_preferences(GameManager.language, not GameManager.still_mode))
+	GameManager.language_changed.connect(_translate)
+	_translate()
 	var rain := Rain.new()
 	rain.extent = size
 	rain.on_title = true
@@ -26,7 +28,7 @@ func _ready() -> void:
 	var face := UI.font(["Segoe UI", "DejaVu Sans"], 1, 500)
 	for option: Button in $Options.get_children():
 		option.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		option.custom_minimum_size.y = 37
+		option.custom_minimum_size.y = 35
 		option.mouse_default_cursor_shape = Control.CURSOR_ARROW if option.disabled else Control.CURSOR_POINTING_HAND
 		option.add_theme_font_override("font", face)
 		option.add_theme_font_size_override("font_size", 19)
@@ -44,6 +46,14 @@ func _ready() -> void:
 		$Options/NewGameButton.grab_focus()
 	else:
 		continue_button.grab_focus()
+
+func _translate() -> void:
+	$Options/NewGameButton.text = GameManager.t("MENU.NEW")
+	continue_button.text = GameManager.t("MENU.BACKUP" if SaveSystem.available_save_path().ends_with(".bak") else "MENU.CONTINUE")
+	$Options/AudioButton.text = GameManager.t("MENU.AUDIO")
+	$Options/LanguageButton.text = GameManager.t("MENU.LANG")
+	$Options/MotionButton.text = GameManager.t("MENU.TEXT" if GameManager.still_mode else "MENU.STILL")
+	$Options/QuitButton.text = GameManager.t("MENU.QUIT")
 
 func _label(value: String, point: Vector2, face: Font, font_size: int, tint: Color) -> void:
 	var label := Label.new()

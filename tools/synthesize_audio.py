@@ -149,9 +149,24 @@ def effects():
     write("echo", echo)
 
 
+def story_cues():
+    t = time(1.35)
+    taps = impact(t, 0, 142, 0.038, 0.46) + impact(t, 0.23, 138, 0.038, 0.49)
+    taps += impact(t, 0.58, 112, 0.16, 0.32)
+    write("knock", taps)
+    t = time(1.85)
+    phase = TAU * (1170 * t + 18 * np.sin(4.8 * t) + 0.6 * np.sin(39 * t))
+    hinge = (0.52 * np.sin(phase) + 0.32 * np.sin(1.49 * phase) + 0.14 * noise(t, 1300, 4800))
+    write("chain", hinge * env(t, 0.09, 0.47) * (0.57 + 0.4 * np.sin(6 * t)))
+    t = time(0.95)
+    ring = sum(np.sin(TAU * hz * t) for hz in (688, 693, 1030, 1377))
+    write("ring", ring * (0.66 + 0.29 * np.sin(TAU * 23 * t)) * env(t, 0.009, 0.29))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     nocturne()
     rain(True)
     rain(False)
     effects()
+    story_cues()

@@ -1,16 +1,19 @@
-# Visual assets for v0.0.4
+# Visual assets for the story v2 prototype
 
 ## Source and use
 
-These three background illustrations were generated for HOW TO LIVE AGAIN with OpenAI's built-in ImageGen tool. They are included in the playable prototype. Review asset provenance and disclosure requirements before a commercial release.
+The background illustrations and the three additional sprite sheets were generated for HOW TO LIVE AGAIN with OpenAI's built-in ImageGen tool. They are included in the playable prototype. Review asset provenance and disclosure requirements before a commercial release.
 
 | File | Source pixels | Godot placement |
 | --- | --- | --- |
 | `assets/art/menu.png` | 1672 × 941 | Title background at 960 × 540 logical units |
 | `assets/art/room.png` | 1671 × 941 | Apartment at 1280 × 720 world units |
 | `assets/art/street.png` | 1870 × 841 | Scrolling street at 1600 × 720 world units |
+| `assets/art/chapter_one.png` | 1672 × 941 | Hallway, shop, park and school in four regions |
+| `assets/art/memories.png` | 1672 × 941 | Swing, shoelaces, café and napkin in four regions |
+| `assets/art/people_and_car.png` | 1254 × 1254 | Two car states, Mara and a grey cat with transparent backgrounds |
 
-The title illustration depicts the protagonist. In playable scenes, the character and stranger are independent pixel figures assembled from palette maps in `scripts/figure.gd`. The cat, fragment, footprints, digital clock and phone are drawn in Godot. System fonts are resolved at runtime. No third-party font files are bundled.
+The title illustration depicts the protagonist. In playable scenes, the character and stranger are independent pixel figures assembled from palette maps in `scripts/figure.gd`. Godot draws the traces, digital clock, phone, ripples and school window animation. The new sheets are sampled by region, leaving all three earlier paintings in place. System fonts are resolved at runtime. No third-party font files are bundled.
 
 ## Registration and motion
 

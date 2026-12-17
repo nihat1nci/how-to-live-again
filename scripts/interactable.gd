@@ -6,6 +6,8 @@ signal interacted
 @export var prompt_text: String = "Interact"
 
 var player_in_range: bool = false
+var require_proximity := false
+var enabled := true
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
@@ -24,7 +26,7 @@ func _on_body_exited(body: Node) -> void:
 		player_in_range = false
 
 func try_interact() -> void:
-	if player_in_range and not GameManager.dialogue_active and not GameManager.paused:
+	if enabled and player_in_range and not GameManager.dialogue_active and not GameManager.paused:
 		interacted.emit()
 
 func _on_input_event(viewport: Viewport, event: InputEvent, _shape_index: int) -> void:
@@ -35,11 +37,12 @@ func _on_input_event(viewport: Viewport, event: InputEvent, _shape_index: int) -
 		return
 	if GameManager.dialogue_active or GameManager.paused:
 		return
-	interacted.emit()
-	viewport.set_input_as_handled()
+	if enabled and (player_in_range or not require_proximity):
+		viewport.set_input_as_handled()
+		interacted.emit()
 
 func _on_mouse_entered() -> void:
-	if not GameManager.dialogue_active and not GameManager.paused:
+	if enabled and not GameManager.dialogue_active and not GameManager.paused:
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
 
 func _on_mouse_exited() -> void:

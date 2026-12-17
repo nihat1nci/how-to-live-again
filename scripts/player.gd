@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 	var direction := Vector2.ZERO
 	if can_move and not GameManager.dialogue_active and not GameManager.paused:
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = velocity.move_toward(direction * MOVE_SPEED, ACCELERATION * delta)
+	velocity = velocity.move_toward(direction * MOVE_SPEED, ACCELERATION * delta) if can_move and not GameManager.dialogue_active else Vector2.ZERO
 	move_and_slide()
 	if direction.length_squared() > 0.01:
 		facing_direction = direction
@@ -66,7 +66,7 @@ func _nearest() -> Interactable:
 	var nearest: Interactable = null
 	var nearest_distance := INF
 	for interaction in nearby_interactions:
-		if is_instance_valid(interaction) and interaction.player_in_range:
+		if is_instance_valid(interaction) and interaction.enabled and interaction.player_in_range:
 			var distance := global_position.distance_squared_to(interaction.global_position)
 			if distance < nearest_distance:
 				nearest = interaction
@@ -77,8 +77,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if can_move and event.is_action_pressed("interact") and not GameManager.dialogue_active and not GameManager.paused:
 		var nearest := _nearest()
 		if nearest:
-			nearest.try_interact()
 			get_viewport().set_input_as_handled()
+			nearest.try_interact()
 
 func _on_area_entered(area: Area2D) -> void:
 	if area is Interactable:
@@ -94,7 +94,7 @@ func _update_prompt() -> void:
 	var target := _nearest() if can_move and not GameManager.dialogue_active and not GameManager.paused else null
 	prompt_label.visible = target != null
 	if target:
-		var hint := "  E   ·   " + target.prompt_text + "  "
+		var hint := "  E   ·   " + GameManager.t(target.prompt_text) + "  "
 		if prompt_label.text != hint:
 			prompt_label.text = hint
 			prompt_label.reset_size()

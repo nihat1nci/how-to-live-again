@@ -39,25 +39,18 @@ The Sound autoload keeps the 48-second score *Three Seventeen* running across sc
 
 The title and pause menus share `audio_settings.gd`. Sliders control the Master, Music, Ambience and Effects buses. Closing the panel writes percentages to `user://htla_audio.cfg`. The story save remains independent.
 
-All 13 WAV files are synthesized from oscillators, filtered noise and envelopes. To rebuild them, run `python tools/synthesize_audio.py` with Python 3 and NumPy from the repository root. Keep the committed import settings for the three looping tracks. Playing the game requires only the included assets and Godot.
+All 16 WAV files are synthesized from oscillators, filtered noise and envelopes. To rebuild them, run `python tools/synthesize_audio.py` with Python 3 and NumPy from the repository root. Keep the committed import settings for the three looping tracks. Playing the game requires only the included assets and Godot.
 
 ## State model
 
-The current milestone uses a small in-memory state model owned by `GameManager`:
+The existing `GameManager` owns the event log and derives objectives from completed beats. `apply_event` checks dependencies, refuses duplicates and updates inventory, flags, abilities, memories and choices. `record` then updates the objective and saves. The journal reads the same event IDs and reveals the protagonist’s name only after the swing.
 
-- `phone_read`
-- `photograph_seen`
-- `objective`
-- Chapter I memory, reflection, NPC, and companion flags
-
-The apartment scene owns the fullscreen fade layer on both new and continued games. Its right wall remains solid when unlocked. Interacting with the door triggers the scene change.
-
-The city derives the objective from progress on entry and after each discovery. Chapter completion takes priority, followed by the memory fragment, the stranger encounter and finally the initial bus stop objective.
+The apartment owns the opening and threshold. The exterior scene chooses the hallway, street, shop, park or school from the checkpoint. The hallway, shop, park and school share `chapter_painter.gd`. The street painter changes the same street for both underpass crossings. All areas instantiate the same player and HUD. The HUD looks up both languages in `story_text.gd`. Language and still mode live in `user://htla_story.cfg`.
 
 ## Save behavior
 
-- `user://htla_save.json` stores version 1 JSON with the scene path, objective and boolean story flags. Only the apartment and exterior are valid destinations.
+- `user://htla_save.json` stores version 2 JSON. The allowed checkpoint IDs are room, hall, street, market, park and school. A save cannot supply a scene path to load. The event sequence rebuilds rewards in order and ignores duplicates or steps without prerequisites.
 - A write goes to `.tmp` first. After reading it back and validating it, the game moves the previous valid checkpoint to `.bak` and installs the new file. An invalid primary never replaces a valid backup.
 - Continue falls back to the backup when the primary is missing or unreadable. If neither file is valid, Continue is disabled.
-- Unversioned saves remain readable. Early saves without a scene path resume in the apartment. The two clues determine the door state, and the memory fragment unlocks Reflection. Active Reflection resets on load.
+- Unversioned and version 1 saves are preserved in `.v1.bak` before upgrade. An old phone read implies the drawer and ticket. An old fragment restores blue focus. Old chapter completions resume at the school. Transient focus and modal locks reset on load.
 - Players resume at the scene entrance. Exact position and mid-dialogue progress are not saved.

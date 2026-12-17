@@ -18,12 +18,19 @@ func _ready() -> void:
 	_setup_player()
 	_setup_hud()
 
-	var has_apartment_progress := GameManager.phone_read or GameManager.photograph_seen or GameManager.door_unlocked
-	if GameManager.objective == "" and not has_apartment_progress:
+	if not GameManager.seen("P01.WAKE"):
 		_start_opening_sequence()
 	else:
 		player.can_move = true
-		_update_apartment_objective()
+		_refresh()
+
+func _process(_delta: float) -> void:
+	if not player.can_move or GameManager.dialogue_active or GameManager.paused:
+		return
+	var near_tv := Rect2(467, 165, 475, 167).has_point(player.position)
+	var crossing: bool = player.is_moving and Rect2(485, 332, 393, 185).has_point(player.position)
+	if not GameManager.seen("P02.TV") and (near_tv or crossing):
+		_inspect_television()
 
 func _setup_room() -> void:
 	room_painter = PixelRoomPainterScript.new()
@@ -46,20 +53,26 @@ func _setup_room() -> void:
 	_block("KitchenCounter", Rect2(975, 165, 209, 72))
 	_block("BathroomSink", Rect2(360, 165, 93, 62))
 
-	_create_interactable("FrozenClock", Vector2(532, 148), Vector2(102, 118), "Inspect the frozen clock", _inspect_clock)
-	_create_interactable("Television", Vector2(786, 204), Vector2(146, 163), "Watch the television", _inspect_television)
-	_create_interactable("Photograph", Vector2(524, 398), Vector2(92, 130), "Inspect the photograph", _inspect_photograph)
-	_create_interactable("Phone", Vector2(696, 539), Vector2(137, 110), "Read the phone", _inspect_phone)
-	_create_interactable("Mirror", Vector2(406, 142), Vector2(104, 258), "Look in the mirror", _inspect_mirror)
-	_create_interactable("Window", Vector2(705, 118), Vector2(116, 192), "Look through the window", _inspect_window)
-	_create_interactable("Notebook", Vector2(629, 398), Vector2(75, 130), "Read the notebook", _inspect_notebook)
-	_create_interactable("Refrigerator", Vector2(1180, 200), Vector2(120, 126), "Open the refrigerator", _inspect_refrigerator)
-	_create_interactable("LockedDrawer", Vector2(296, 193), Vector2(99, 122), "Try the bedside drawer", _inspect_drawer)
-	_create_interactable("ApartmentDoor", Vector2(1207, 390), Vector2(131, 155), "Try the apartment door", _try_door)
+
+	_create_interactable("FrozenClock", Vector2(532, 148), Vector2(102, 118), "ACT.CLOCK", _clock)
+	_create_interactable("Television", Vector2(786, 204), Vector2(146, 163), "ACT.TV", _inspect_television)
+	_create_interactable("Photograph", Vector2(522, 398), Vector2(90, 130), "ACT.PHOTO", _photo)
+	_create_interactable("Phone", Vector2(696, 539), Vector2(137, 110), "ACT.PHONE", _phone)
+	_create_interactable("Mirror", Vector2(406, 142), Vector2(104, 258), "ACT.MIRROR", _mirror)
+	_create_interactable("Window", Vector2(693, 118), Vector2(110, 192), "ACT.WINDOW", _say.bind(["P03.WINDOW"]))
+	_create_interactable("Notebook", Vector2(636, 398), Vector2(75, 130), "ACT.BOOK", _book)
+	_create_interactable("Refrigerator", Vector2(1172, 208), Vector2(98, 138), "ACT.FRIDGE", _say.bind(["P02.FRIDGE"]))
+	_create_interactable("LockedDrawer", Vector2(296, 193), Vector2(99, 122), "ACT.DRAWER", _drawer)
+	_create_interactable("ApartmentDoor", Vector2(1207, 390), Vector2(131, 155), "ACT.DOOR", _try_door)
+	_create_interactable("Ceiling", Vector2(158, 299), Vector2(172, 145), "ACT.CEILING", _say.bind(["P01.CEIL", "P01.SHOES"]))
+	_create_interactable("Calendar", Vector2(133, 518), Vector2(95, 115), "ACT.CALENDAR", _calendar)
+	_create_interactable("Cup", Vector2(582, 386), Vector2(31, 155), "ACT.CUP", _say.bind(["P01.CUP"]))
+	_create_interactable("Plates", Vector2(996, 212), Vector2(79, 126), "ACT.PLATES", _say.bind(["P02.PLATES"]))
+	_create_interactable("Note", Vector2(1080, 212), Vector2(75, 126), "ACT.NOTE", _note)
 
 func _setup_player() -> void:
 	player = PlayerScene.instantiate()
-	player.position = Vector2(645, 584)
+	player.position = Vector2(252, 369)
 	player.can_move = false
 	add_child(player)
 	var camera := Camera2D.new()
@@ -74,127 +87,144 @@ func _setup_hud() -> void:
 	hud.objective_panel.position.x = 960 - hud.objective_panel.size.x - 18
 
 func _start_opening_sequence() -> void:
-	black_overlay.color = Color.BLACK
-	black_overlay.show()
-	hud.dialogue_finished.connect(_on_opening_dialogue_finished, CONNECT_ONE_SHOT)
-	hud.line_shown.connect(_on_opening_line)
-	hud.show_dialogue([
-		"Rain.",
-		"Somewhere between yesterday and tomorrow...",
-		"I forgot what it meant to be alive.",
-		"03:17. A phone vibrates in the dark."
-	])
+	black_overlay.hide()
+	room_painter.knock_start = room_painter.clock
+	Sound.play("knock")
+	hud.say(["P01.KNOCK", "P01.VOICE", "P01.WHO", "P01.SHOES"], _awaken, true)
 
-func _on_opening_line(remaining: int) -> void:
-	if remaining == 0:
-		Sound.play("buzz")
-		hud.line_shown.disconnect(_on_opening_line)
+func _awaken() -> void:
+	GameManager.record("P01.WAKE")
+	player.can_move = true
+	_refresh()
 
-func _on_opening_dialogue_finished() -> void:
-	var tween := create_tween()
-	tween.tween_property(black_overlay, "color:a", 0.0, 1.8)
-	tween.tween_callback(func() -> void:
-		black_overlay.hide()
-		player.can_move = true
-		_update_apartment_objective()
-	)
+func _refresh() -> void:
+	GameManager.refresh_objective()
+	$Photograph.prompt_text = "ACT.FRAME" if GameManager.has_item("photo") else "ACT.PHOTO"
+	var target := "book"
+	if GameManager.seen("P03.DRAWER"):
+		target = "phone" if not GameManager.has_item("phone") else "photograph"
+	elif GameManager.has_item("small_key"):
+		target = "drawer"
+	if GameManager.is_exit_puzzle_complete():
+		target = ""
+		room_painter.unlock_door()
+	room_painter.set_objective_highlight(target)
+	hud.hint.text = GameManager.t("HUD.HELP" if Input.get_connected_joypads().is_empty() else "HUD.PAD") if not GameManager.has_item("small_key") else ""
 
-func _inspect_clock() -> void:
-	hud.show_dialogue(["The clock stopped at 03:17.", "You have the uneasy feeling that it has been waiting for you."])
+func _say(keys: Array) -> void:
+	hud.say(keys)
+
+func _calendar() -> void:
+	GameManager.record("P01.CALENDAR")
+	_say(["P01.CAL", "P01.FRIDAY"])
+
+func _note() -> void:
+	GameManager.record("P02.NOTE")
+	_say(["P02.NOTE", "P02.SMILE"])
+
+func _clock() -> void:
+	room_painter.clock_dark_until = room_painter.clock + 0.42
+	_say(["P01.CLOCK"])
 
 func _inspect_television() -> void:
+	if not GameManager.record("P02.TV"):
+		Sound.play("static")
+		_say(["P02.STATIC"])
+		return
+	room_painter.tv_start = room_painter.clock
+	_say(["P02.DARK", "P02.TV", "P02.HANDS"])
+	get_tree().create_timer(1.2, false).timeout.connect(_static)
+
+func _static() -> void:
 	Sound.play("static")
-	hud.show_dialogue(["The television wakes with a hiss of static.", "For one blink, a figure stands behind you.", "When you turn around, the room is empty."])
 
-func _inspect_photograph() -> void:
-	var lines: Array = [
-		"A photograph, worn smooth at the corners.",
-		"You are beneath a bus shelter. Someone beside you has been scratched out.",
-		"On the back, in your handwriting: \"03:17. If I call, answer.\""
-	]
-	var door_was_locked := not GameManager.door_unlocked
-	GameManager.photograph_seen = true
-	_update_apartment_objective()
-	if door_was_locked and GameManager.door_unlocked:
-		lines.append("The latch releases with a quiet click.")
-		lines.append("The rain and the city wait beyond the door.")
-	hud.show_dialogue(lines)
-	SaveSystem.save_game()
-
-func _inspect_phone() -> void:
-	var door_was_locked := not GameManager.door_unlocked
-	GameManager.phone_read = true
-	_update_apartment_objective()
-	var message := "You survived.\n\nThe person beside you is waiting at the bus stop.\n\nThe photograph will tell you who to find."
-	if door_was_locked and GameManager.door_unlocked:
-		message = "You remembered enough.\n\nThe lock has released. Find the person from the photograph before 03:17."
-	elif GameManager.door_unlocked:
-		message = "The door is open.\n\nFind the person in the photograph at the bus stop."
-	elif GameManager.photograph_seen:
-		message = "That face is missing from the photograph, not from your memory.\n\nThe door must remember."
-	hud.show_phone_message("UNKNOWN", message)
-	SaveSystem.save_game()
-
-func _update_apartment_objective() -> void:
-	if GameManager.door_unlocked or GameManager.is_exit_puzzle_complete():
-		if not GameManager.door_unlocked:
-			GameManager.unlock_apartment_door()
-			Sound.play("latch")
-		else:
-			GameManager.set_objective("Leave through the apartment door to reach the city.")
-		room_painter.unlock_door()
-		room_painter.set_objective_highlight("")
-	elif GameManager.phone_read:
-		GameManager.set_objective("Inspect the photograph to open the apartment door.")
-		room_painter.set_objective_highlight("photograph")
-	elif GameManager.photograph_seen:
-		GameManager.set_objective("Read the incoming message on your phone.")
-		room_painter.set_objective_highlight("phone")
+func _photo() -> void:
+	if GameManager.record("P02.PHOTO"):
+		_say(["P02.PHOTO", "P02.FACE", "P02.BACK", "P02.KEEP"])
+		_refresh()
 	else:
-		GameManager.set_objective("Read the phone message, then inspect the photograph.")
-		room_painter.set_objective_highlight("phone")
+		_say(["P02.BACK"])
 
-func _inspect_mirror() -> void:
-	hud.show_dialogue(["Your reflection moves a moment late.", "It looks toward the apartment door.", "You do not."])
+func _mirror() -> void:
+	if GameManager.record("P02.MIRROR"):
+		room_painter.mirror_start = room_painter.clock
+		_say(["P02.MIRROR", "P02.PRINT" if GameManager.still_mode else "P02.LATE"])
+	else:
+		_say(["P02.NORMAL"])
 
-func _inspect_window() -> void:
-	hud.show_dialogue(["The rain runs upward across the glass.", "Somewhere outside, a streetlight flickers three times."])
+func _book() -> void:
+	if GameManager.record("P03.BOOK"):
+		_say(["P03.BOOK", "P03.BILLS", "P03.TOMORROW", "P03.KEY"])
+		_refresh()
+	else:
+		_say(["P03.TOMORROW"])
 
-func _inspect_notebook() -> void:
-	hud.show_dialogue([
-		"An entry in your handwriting: \"03:17. The last bus stops once.\"",
-		"Below it: \"If the blue light appears, trust what the puddle remembers.\""
-	])
+func _drawer() -> void:
+	if not GameManager.has_item("small_key"):
+		GameManager.record("P03.TRY")
+		_say(["P03.THREAD"])
+	elif GameManager.record("P03.DRAWER"):
+		Sound.play("latch")
+		hud.say(["P03.DRAWER", "P03.TICKET", "P03.BUZZ"], _buzz)
+		_refresh()
+	else:
+		_say(["P03.EMPTY"])
 
-func _inspect_refrigerator() -> void:
-	hud.show_dialogue(["A half-empty carton. A takeout box gone cold.", "Someone planned to come back for dinner."])
+func _buzz() -> void:
+	Sound.play("buzz")
 
-func _inspect_drawer() -> void:
-	hud.show_dialogue(["The drawer is locked.", "A small paper tag reads: 03:17.", "The keyhole is empty."])
+func _phone() -> void:
+	if not GameManager.has_item("ticket"):
+		_say(["HUD.NO_PHONE"])
+	elif GameManager.record("P03.PHONE"):
+		_refresh()
+		hud.phone_closed.connect(_reply, CONNECT_ONE_SHOT)
+		hud.show_phone_message(GameManager.t("HUD.PHONE"), GameManager.t("P03.PHONE"))
+	else:
+		_blank_phone()
+
+func _reply() -> void:
+	hud.say(["P03.REPLY"], _blank_phone)
+
+func _blank_phone() -> void:
+	hud.show_phone_message(GameManager.t("HUD.PHONE"), GameManager.t("HUD.NO_MSG"))
 
 func _try_door() -> void:
-	if not GameManager.door_unlocked:
+	if not GameManager.is_exit_puzzle_complete():
 		Sound.play("handle")
-		if not GameManager.phone_read and not GameManager.photograph_seen:
-			hud.show_dialogue(["The lock holds fast.", "Your phone and the scratched photograph may be connected to the missing key."])
-		elif not GameManager.phone_read:
-			hud.show_dialogue(["The lock holds fast.", "An unread message waits on your phone."])
+		if not GameManager.has_item("house_key") and GameManager.record("P03.TRY_DOOR"):
+			_say(["P03.HOOK"])
+		elif not GameManager.has_item("small_key"):
+			_say(["P03.THREAD"])
 		else:
-			hud.show_dialogue(["The lock holds fast.", "The missing face in the photograph still feels important."])
+			_say(["P03.OPEN" if not GameManager.has_item("ticket") else ("P03.READ" if not GameManager.has_item("phone") else "P03.TAKE")])
 		return
-	hud.show_dialogue(["The lock releases.", "Cold rain waits beyond the threshold."])
-	hud.dialogue_finished.connect(_fade_to_exterior, CONNECT_ONE_SHOT)
+	Sound.play("knock")
+	hud.say(["P03.KNOCK"], _fade_to_exterior)
 
 func _fade_to_exterior() -> void:
-	Sound.play("door")
 	player.can_move = false
+	GameManager.dialogue_active = true
+	Sound.play("door")
 	black_overlay.show()
+	var title := Label.new()
+	title.text = "HOW TO LIVE AGAIN"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title.add_theme_font_override("font", preload("res://scripts/night_ui.gd").font(["Georgia", "DejaVu Serif"], 5))
+	title.add_theme_font_size_override("font_size", 32)
+	title.modulate.a = 0
+	black_overlay.add_child(title)
 	var tween := create_tween()
-	tween.tween_property(black_overlay, "color:a", 1.0, 0.8)
+	tween.tween_property(black_overlay, "color:a", 1.0, 0.6)
+	tween.tween_property(title, "modulate:a", 1.0, 0.5)
+	tween.tween_interval(0.95)
 	tween.tween_callback(_enter_exterior)
 
 func _enter_exterior() -> void:
-	GameManager.change_scene("res://scenes/exterior.tscn")
+	GameManager.apply_event("P03.TITLE")
+	GameManager.travel("hall")
 
 func _block(block_name: String, footprint: Rect2) -> void:
 	var body := StaticBody2D.new()

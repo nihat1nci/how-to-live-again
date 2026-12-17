@@ -1,54 +1,198 @@
 extends Node
 
 signal objective_changed(objective: String)
+signal language_changed
 
-var phone_read: bool = false
-var photograph_seen: bool = false
-var objective: String = ""
-var paused: bool = false
-var dialogue_active: bool = false
-var door_unlocked: bool = false
-var reflection_unlocked: bool = false
-var reflection_active: bool = false
-var memory_fragment_found: bool = false
-var stray_met: bool = false
-var stray_helped: bool = false
-var stray_interaction_resolved: bool = false
-var mysterious_person_met: bool = false
-var chapter_one_complete: bool = false
-var city_intro_seen: bool = false
-var current_scene_path: String = "res://scenes/main_menu.tscn"
+const Words := preload("res://scripts/story_text.gd")
+const ROOM := "res://scenes/apartment.tscn"
+const CITY := "res://scenes/exterior.tscn"
+const MENU := "res://scenes/main_menu.tscn"
+const PLACES := ["room", "hall", "street", "market", "park", "school"]
+const LIFE := ["cat_trust", "bank_help", "watered", "played_ball", "concert", "shared_tea"]
+const SETTINGS := "user://htla_story.cfg"
+const REWARDS := {
+	"P02.PHOTO": {"inventory": ["photo"], "world_flags": ["photo_seen"]},
+	"P03.BOOK": {"inventory": ["small_key"]},
+	"P03.DRAWER": {"inventory": ["house_key", "ticket"]},
+	"P03.PHONE": {"inventory": ["phone"], "memories": ["first_message"]},
+	"I01.BOARD": {"inventory": ["number"]},
+	"I01.CAR": {"world_flags": ["car_closed"]},
+	"I01.FEED_CAT": {"world_flags": ["cat_trust"]},
+	"I01.FOLLOW": {"world_flags": ["pawprints"]},
+	"I03.BENCH": {"world_flags": ["bank_help"]},
+	"I03.RING": {"inventory": ["coupling"]},
+	"I03.WATER": {"world_flags": ["watered"]},
+	"I03.TEA": {"world_flags": ["shared_tea"]},
+	"I04.SWING.FIRST": {"memories": ["park_call"], "abilities": ["blue"], "world_flags": ["name_known"]},
+	"I05.CAFE": {"memories": ["window_bird"]},
+	"I06.PASS1": {"world_flags": ["building_moved"]},
+	"I06.SCHOOL": {"world_flags": ["school_reached"]},
+}
+# Only irreversible beats need prerequisites. Optional discoveries can come in any order.
+const NEEDS := {
+	"P03.DRAWER": ["P03.BOOK"], "P03.PHONE": ["P03.DRAWER"],
+	"P03.TITLE": ["P03.DRAWER", "P02.PHOTO", "P03.PHONE"],
+	"I01.CALL": ["I01.BOARD"], "I01.FEED_CAT": ["I01.FOOD"], "I01.FOLLOW": ["I01.FEED_CAT"],
+	"I02.WARN": ["P03.TITLE"], "I03.MARA": ["I02.WARN"], "I03.BENCH": ["I03.MARA"],
+	"I03.RING": ["I03.MARA"], "I03.WATER": ["I03.RING"], "I03.TEA": ["I03.MARA"],
+	"I04.SWING.FIRST": ["I03.MARA"], "I04.NAME": ["I04.SWING.FIRST"],
+	"I05.GLASS": ["I04.SWING.FIRST"], "I05.CAFE": ["I05.GLASS"],
+	"I06.CALL": ["I05.CAFE"], "I06.PASS1": ["I06.CALL"], "I06.PASS2": ["I06.PASS1"],
+	"I06.STAIRS": ["I06.PASS2"], "I06.SCHOOL": ["I06.STAIRS"],
+}
+
+var paused := false
+var dialogue_active := false
+var reflection_active := false
+var current_scene_path := MENU
+var objective := ""
+var language := 0
+var still_mode := false
+var arrival := ""
+var state: Dictionary
+var reflection_unlocked: bool:
+	get: return "blue" in state.abilities
+var chapter_one_complete: bool:
+	get: return seen("I06.SCHOOL")
+
+func _ready() -> void:
+	reset_milestone_state()
+	var settings := ConfigFile.new()
+	if FileAccess.file_exists(SETTINGS) and settings.load(SETTINGS) == OK:
+		language = 1 if settings.get_value("story", "language") == "tr" else 0
+		still_mode = settings.get_value("story", "still", false) == true
+
+func set_preferences(locale: int, still: bool) -> void:
+	language = clampi(locale, 0, 1)
+	still_mode = still
+	var settings := ConfigFile.new()
+	settings.set_value("story", "language", "tr" if language else "en")
+	settings.set_value("story", "still", still_mode)
+	if settings.save(SETTINGS) != OK:
+		push_warning("Story preferences could not be saved.")
+	language_changed.emit()
+	refresh_objective()
+
+func t(key: String) -> String:
+	if not Words.LINES.has(key):
+		push_error("Missing story key " + key)
+		return key
+	var value: String = Words.LINES[key][language]
+	var speaker := "Elias" if reflection_unlocked else ("Sen" if language else "You")
+	return value.replace("@", speaker)
 
 func reset_milestone_state() -> void:
-	phone_read = false
-	photograph_seen = false
+	state = {
+		"save_version": 2, "scene_id": "P01", "checkpoint_id": "room", "loop_index": 0,
+		"inventory": [], "abilities": [], "memories": [], "world_flags": [], "choices": {},
+		"melody_parts": [], "seen_events": [], "ending_id": "", "settings_ref": SETTINGS,
+	}
+	current_scene_path = ROOM
+	arrival = ""
 	objective = ""
 	paused = false
 	dialogue_active = false
-	door_unlocked = false
-	reflection_unlocked = false
 	reflection_active = false
-	memory_fragment_found = false
-	stray_met = false
-	stray_helped = false
-	stray_interaction_resolved = false
-	mysterious_person_met = false
-	chapter_one_complete = false
-	city_intro_seen = false
-	current_scene_path = "res://scenes/main_menu.tscn"
 
-func set_objective(value: String) -> void:
-	objective = value
-	objective_changed.emit(objective)
+func seen(id: String) -> bool:
+	return id in state.seen_events
+
+func has_item(item: String) -> bool:
+	return item in state.inventory
 
 func is_exit_puzzle_complete() -> bool:
-	return phone_read and photograph_seen
+	return has_item("house_key") and has_item("ticket") and has_item("photo") and seen("P03.PHONE")
 
-func unlock_apartment_door() -> void:
-	if door_unlocked:
-		return
-	door_unlocked = true
-	set_objective("Leave through the apartment door to reach the city.")
+func life_count() -> int:
+	var count := 0
+	for flag in LIFE:
+		if flag in state.world_flags:
+			count += 1
+	return count
+
+func prerequisites_met(id: String) -> bool:
+	for prior in NEEDS.get(id, []):
+		if not seen(prior):
+			return false
+	return true
+
+func apply_event(id: String, branch := "") -> bool:
+	if seen(id) or not prerequisites_met(id):
+		return false
+	if id.begins_with("I") and not seen("P03.TITLE"):
+		return false
+	for group in REWARDS.get(id, {}):
+		for reward in REWARDS[id][group]:
+			if reward not in state[group]:
+				state[group].append(reward)
+	if not branch.is_empty():
+		state.choices[id] = branch
+	state.seen_events.append(id)
+	return true
+
+func record(id: String, branch := "") -> bool:
+	if not apply_event(id, branch):
+		return false
+	refresh_objective()
+	SaveSystem.save_game()
+	return true
+
+func refresh_objective() -> void:
+	var beat := "P01"
+	var target := "P01.OBJECTIVE"
+	if seen("I06.SCHOOL"):
+		beat = "I06"
+		target = "I06.END"
+	elif seen("I05.CAFE"):
+		beat = "I06"
+		target = "I06.PICKUP"
+		if seen("I06.STAIRS"):
+			target = "I06.CLIMB"
+		elif seen("I06.PASS2"):
+			target = "I06.FOCUS"
+		elif seen("I06.CALL"):
+			target = "I06.AGAIN" if seen("I06.PASS1") else "I06.CROSS"
+	elif reflection_unlocked:
+		beat = "I05" if seen("I05.GLASS") else "I04"
+		target = "I05.NEXT" if seen("I05.GLASS") else "I04.OBJECTIVE"
+	elif seen("I03.MARA"):
+		beat = "I04"
+		target = "I03.SWING"
+	elif seen("I02.WARN"):
+		beat = "I03"
+		target = "I03.OBJECTIVE"
+	elif seen("P03.TITLE"):
+		beat = "I01" if state.checkpoint_id == "hall" else "I02"
+		target = "I01.EXIT" if beat == "I01" else "I02.OBJECTIVE"
+	elif seen("P03.BOOK"):
+		beat = "P03"
+		target = "P03.OPEN"
+		if seen("P03.DRAWER"):
+			target = "P03.READ" if not seen("P03.PHONE") else ("P03.EXIT" if has_item("photo") else "P03.TAKE")
+	elif seen("P02.TV") or has_item("photo") or seen("P03.TRY"):
+		beat = "P02"
+		target = "P02.OBJECTIVE"
+	state.scene_id = beat
+	if state.checkpoint_id == "hall":
+		target = "I01.EXIT"
+	elif state.checkpoint_id == "market":
+		target = "I01.MARKET_EXIT"
+	elif state.checkpoint_id == "park" and reflection_unlocked and not seen("I05.CAFE"):
+		target = "I04.OBJECTIVE" if not seen("I05.GLASS") else "I05.NEXT"
+	set_objective(t(target))
+
+func set_objective(value: String) -> void:
+	if objective != value:
+		objective = value
+		objective_changed.emit(value)
+
+func travel(place: String, from := "") -> void:
+	arrival = from
+	state.checkpoint_id = place
+	reflection_active = false
+	refresh_objective()
+	SaveSystem.save_game()
+	change_scene(ROOM if place == "room" else CITY)
 
 func change_scene(scene_path: String) -> void:
 	current_scene_path = scene_path

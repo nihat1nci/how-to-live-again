@@ -23,14 +23,20 @@ func _run() -> void:
 
 	GameManager.reset_milestone_state()
 	GameManager.objective_changed.connect(_on_objective_changed)
-	GameManager.phone_read = true
-	_expect(not GameManager.is_exit_puzzle_complete(), "phone alone does not open the apartment door")
-	GameManager.photograph_seen = true
-	_expect(GameManager.is_exit_puzzle_complete(), "phone and photograph complete the exit puzzle")
-	GameManager.unlock_apartment_door()
-	_expect(GameManager.door_unlocked, "completed clues unlock the apartment door")
-	GameManager.unlock_apartment_door()
-	_expect(objective_signal_count == 1, "door unlock is idempotent")
+	GameManager.apply_event("P01.WAKE")
+	GameManager.apply_event("P02.PHOTO")
+	_expect(not GameManager.is_exit_puzzle_complete(), "photo alone does not open the door")
+	_expect(not GameManager.apply_event("P03.PHONE"), "the phone is dormant before the drawer opens")
+	GameManager.apply_event("P03.BOOK")
+	_expect(not GameManager.is_exit_puzzle_complete(), "the small key cannot open the front door")
+	GameManager.apply_event("P03.DRAWER")
+	GameManager.apply_event("P03.PHONE")
+	_expect(GameManager.is_exit_puzzle_complete(), "all exit clues unlock the door")
+	GameManager.refresh_objective()
+	GameManager.refresh_objective()
+	_expect(objective_signal_count == 1, "the derived objective is idempotent")
+	for action in ["journal", "phone", "back", "skip_scene"]:
+		_expect(InputMap.action_get_events(action).size() >= 2, action + " accepts keyboard and controller")
 
 	var hud_scene := load("res://scenes/hud.tscn") as PackedScene
 	_expect(hud_scene != null, "HUD scene loads")
@@ -102,34 +108,34 @@ func _run() -> void:
 	var photograph := apartment.get_node_or_null("Photograph") as Interactable
 	_expect(photograph != null, "apartment creates a dedicated photograph interaction")
 	await get_tree().physics_frame
-	_expect(phone != null and phone.player_in_range, "player starts within reach of the phone")
+	_expect(not phone.player_in_range, "player wakes by the bed")
 	var apartment_player := apartment.get_node_or_null("Player") as CharacterBody2D
 	apartment_player.position = Vector2(548, 448)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	_expect(photograph != null and photograph.player_in_range, "photograph can be interacted with from the front of the table")
+	_expect(photograph != null and photograph.player_in_range, "photograph is in reach from the front of the table")
 	GameManager.dialogue_active = false
-	GameManager.phone_read = true
-	apartment._update_apartment_objective()
-	_expect(GameManager.objective == "Inspect the photograph to open the apartment door.", "reading the phone creates a clear next objective")
-	_expect(apartment.hud.objective_panel.visible, "next objective remains clearly visible in the HUD")
-	_expect(apartment.room_painter.highlighted_object == "photograph", "current objective highlights the photograph")
-	GameManager.photograph_seen = true
-	apartment._update_apartment_objective()
-	_expect(GameManager.door_unlocked and GameManager.objective == "Leave through the apartment door to reach the city.", "both clues unlock the door and update the objective")
-	_expect(apartment.room_painter.highlighted_object == "", "objective target highlight clears after the door unlocks")
-	GameManager.phone_read = false
-	GameManager.photograph_seen = false
-	GameManager.door_unlocked = false
-	GameManager.set_objective("Look around the apartment.")
-	apartment._update_apartment_objective()
-	_expect(GameManager.objective == "Read the phone message, then inspect the photograph.", "stale save objectives recover to the current apartment task")
-	_expect(apartment.room_painter.highlighted_object == "phone", "new apartment progress highlights the phone first")
+	GameManager.apply_event("P01.WAKE")
+	apartment._refresh()
+	_expect(GameManager.objective == GameManager.t("P01.OBJECTIVE"), "first objective invites exploration")
+	_expect(apartment.hud.objective_panel.visible, "next objective remains visible")
+	_expect(apartment.room_painter.highlighted_object == "book", "notebook has the first glint")
+	GameManager.apply_event("P03.BOOK")
+	apartment._refresh()
+	_expect(apartment.room_painter.highlighted_object == "drawer", "key leads to the drawer")
+	GameManager.apply_event("P03.DRAWER")
+	GameManager.apply_event("P03.PHONE")
+	apartment._refresh()
+	_expect(apartment.room_painter.highlighted_object == "photograph", "a missed photo is highlighted")
+	GameManager.apply_event("P02.PHOTO")
+	apartment._refresh()
+	_expect(GameManager.is_exit_puzzle_complete() and apartment.room_painter.door_unlocked, "the door is lit when complete")
+	_expect(apartment.room_painter.highlighted_object == "", "objective glint clears")
 	apartment.queue_free()
 	await get_tree().process_frame
 
-	GameManager.city_intro_seen = true
-	GameManager.set_objective("Reach the bus stop.")
+	GameManager.apply_event("P03.TITLE")
+	GameManager.state.checkpoint_id = "street"
 	var exterior_scene := load("res://scenes/exterior.tscn") as PackedScene
 	var exterior := exterior_scene.instantiate()
 	add_child(exterior)

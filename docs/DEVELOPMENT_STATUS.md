@@ -1,62 +1,35 @@
-# Development Status
+# Geliştirme durumu
 
-## Milestone
+## 18 Aralık 2026 · 0.0.5-dev
 
-`v0.0.4 - Sound and Atmosphere`
+**P01–P03 ve I01–I06 oynanabilir.** Bu yerel geliştirme sürümünün son sahnesi okul penceresindeki çocuktur. **İlk eksik sahne II01, İlk yoklama.** İmzalı kâğıt, tam ad ve çocuğun üç diyalog dalı bu aşamada açılmıyor. II–V ve beş final henüz oynanamıyor. Kayıtta final alanı boş kalıyor.
 
-## Verified in Godot 4.8 headless tests for v0.0.4
+Kaynak olarak `How_to_Live_Again_v2.md` kullanıldı. Anlatı ile uygulama koşulları arasındaki farklarda rehberdeki dal koşulları izlendi. [Sahne karşılaştırması ve kabul testleri](STORY_V2.md) ayrıntıları veriyor.
 
-- The back-wall washstand blocks movement at its base and the previous sink position is clear.
-- Door, phone, TV and surface-specific footstep cues play. Rain changes as the player goes outdoors.
-- Audio sliders mute individual buses, save across reloads and return focus to the correct menu.
+| Kimlik | Oynanabilir bölüm | İlgili dosyalar |
+| --- | --- | --- |
+| P01–P02 | Yatakta vuruşlar, 03.17, takvim, tabaklar, not, televizyon, fotoğraf ve ayna | `scenes/apartment.tscn`, `scripts/apartment.gd`, `scripts/pixel_room_painter.gd` |
+| P03 | Defter, küçük anahtar, çekmece, bilet, ev anahtarı, mesaj, eşik başlığı | `scripts/apartment.gd`, `scripts/game_manager.gd` |
+| I01–I02 | Yedi kapı, pano, market, kedi, araba, durak ve park kapısında alternatif karşılaşma | `scenes/exterior.tscn`, `scripts/exterior.gd`, `scripts/chapter_painter.gd` |
+| I03–I04 | Mara, bank, sulama, çay, salıncağın anısı, ad, mavi odak ve tekrar oynatma | `scripts/exterior.gd`, `scripts/chapter_painter.gd`, `scripts/hud.gd` |
+| I05–I06 | Kafe camında iki ayrı odak, kulübenin üç dalı, değişen sokak, ters yağmur, yan merdiven ve okul | `scripts/exterior.gd`, `scripts/pixel_exterior_painter.gd`, `scripts/rain.gd` |
+| Ortak sistemler | İngilizce ve Türkçe, sabit görüntü ve anında metin, günlük, kayıt dönüşümü, ses | `scripts/story_text.gd`, `scripts/main_menu.gd`, `scripts/journal.gd`, `scripts/save_system.gd`, `scripts/sound.gd` |
 
-- New and resumed games can leave the apartment after finding both clues in either order.
-- The apartment doorway and the northern edge of the street block movement outside the map.
-- The city restores the correct objective after out-of-order exploration and stale saves.
-- Reflection requires a manual input. Simulated keyboard and controller events both complete the underpass sequence.
-- Legacy saves, backup recovery and invalid data handling are covered by `tests/progression_test.tscn`.
-- The updated interaction zones select the intended objects from the tested positions.
-- Pausing during a choice gives focus to Resume and restores the selected answer after unpausing.
+## Doğrulama
 
-## Implemented features
+Godot 4.8 konsol sürümü, geçici proje kopyaları ve ayrı test kayıtları kullanıldı. Oyuncunun gerçek kayıt dosyası test sırasında değiştirilmedi.
 
-- Godot 4.8-stable project configuration
-- Main menu
-- New game and continue entry paths
-- Character movement and pixel-oriented collision setup
-- Reusable interaction nodes
-- Apartment with animated TV static, phone, window rain and the frozen digital clock
-- Opening dialogue sequence
-- Frozen clock, television, photograph, phone, and mirror interactions
-- Phone and photograph exit-puzzle state
-- Locked apartment door
-- Exterior rainy street scene
-- Pause, save, and main-menu return controls
-- Versioned JSON saves with a previous checkpoint
-- Headless scene loading validation
-- Internal 960x540 pixel-art render viewport
-- Three illustrated backgrounds with Godot lighting and rain
-- A hand-authored pixel character with directional walking, idle and interaction animation
-- Reflected footprints, an illuminated stairwell and a persistent chapter-ending light change
-- Resizable 1280x720 default window with F11 fullscreen toggle
-- Typewriter dialogue, compact readable text, pause controls, and a two-option choice panel
-- Expanded apartment prologue with optional environmental clues and a one-time phone/photo door puzzle
-- Chapter I city route with a mysterious stranger, an optional stray-cat choice, a memory fragment, a reflection ability, and an ending hook
-- Scene-aware save continuation between the apartment and city
-- Original stereo music and rain loops, action sounds and four independent volume controls
+| Kontrol | Sonuç |
+| --- | --- |
+| Başlangıç sürümü `953decb` | 30, 60 ve 120 FPS’de ayrı ayrı 176 kontrol geçti. |
+| Temiz içe aktarma, `tests/smoke_test.gd`, ana menü, `tests/gameplay_flow_test.tscn` | Geçti. |
+| `tests/progression_test.tscn` | 30, 60 ve 120 FPS’de ayrı ayrı 471 kontrol geçti. Üç rotada da 0 başarısız kontrol. |
+| `tests/walk_test.tscn` | 60 FPS’de yataktan okul penceresine kadar 17 etkileşim geçti. Karakterin konumu ve hikâye durumu test tarafından değiştirilmedi. |
+| Eski kayıt dönüşümü | Tamamlanmış bir Bölüm I kaydının kopyası I06 okul eşiğinde açıldı. Mavi odak açık, final alanı boş kaldı. Oluşan `.v1.bak` dosyasının SHA-256 değeri eski kayıtla eşleşti. |
+| Görüntü kontrolü | Godot grafik modunda 1280 × 720 Türkçe ekranlar alındı. Oda, koridor, market, sokak, park, anı, okul, günlük ve menü incelendi. |
 
-## Requires local verification
+Senaryo testleri belirli etkileşimleri yakın mesafeden sınar. Ayrı yürüyüş testi rotayı hareket eylemleri ve tuş olaylarıyla geçer. Bunlar okuma süresi ölçümü değildir. 20–30 dakikalık ilk kesit ve tam bölüm süreleri gerçek oyuncularla doğrulanmadı. Fiziksel kontrolcü, hoparlör, Windows dışa aktarımı ve Steam paketi denenmedi.
 
-- Visual acceptance on additional displays and aspect ratios
-- Controller input hardware
-- Listening checks on physical speakers and headphones
-- Windows executable export
-- Steam packaging
+## Yeni oyuna başlarken
 
-## Available next actions
-
-1. Open `project.godot` in Godot 4.8-stable.
-2. Press F5, try the Audio sliders and listen for the phone on the last line of the opening.
-3. Advance dialogue with E or Enter. Inspect the phone and photograph.
-4. Press Escape, return to the main menu and choose Continue. Interact with the unlocked apartment door.
-5. Visit the park and bus stop in either order. Toggle Reflection with Q and inspect the underpass.
+Ana menüden dil ve sunum biçimi seçilebilir. Varsayılan dil İngilizcedir. Eski tamamlanmış kayıt okul eşiğine gelir. Güncellenen başlangıcı görmek için yeni oyun seçilir. Kayıt biçimi yükseltilirken eski dosyanın ayrı kopyası saklanır. `Tab` günlük, `P` telefon, `Q` mavi odak, `E` etkileşim, `R` açılış veya salıncak anısını atlama, `Esc` geri veya duraklatmadır.

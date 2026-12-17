@@ -4,6 +4,7 @@ extends Node
 enum Place { TITLE, ROOM, STREET }
 const DEFAULTS := {"Master": 85, "Music": 70, "Ambience": 65, "Effects": 80}
 const CLIPS := {
+	"knock": 0.52, "chain": 0.21, "ring": 0.24,
 	"buzz": 0.29, "latch": 0.53, "handle": 0.43, "door": 0.56,
 	"static": 0.28, "echo": 0.28, "wood_0": 0.49, "wood_1": 0.49,
 	"wet_0": 0.43, "wet_1": 0.43,
@@ -17,6 +18,7 @@ var window_rain: AudioStreamPlayer
 var street_rain: AudioStreamPlayer
 var effects: Dictionary[String, AudioStreamPlayer] = {}
 var fade: Tween
+var memory_active := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -38,6 +40,7 @@ func _voice(clip: String, bus: String) -> AudioStreamPlayer:
 
 func enter(next: Place) -> void:
 	place = next
+	memory_active = false
 	if place == Place.TITLE:
 		for voice in effects.values():
 			voice.stop()
@@ -52,7 +55,7 @@ func update_mix() -> void:
 	var reflected := outside and GameManager.reflection_active
 	_blend(score, quiet * (0.5 if place == Place.TITLE else (0.44 if reflected else 0.33)))
 	_blend(window_rain, 0.0 if outside else quiet * 0.19)
-	_blend(street_rain, quiet * (0.13 if reflected else 0.32) if outside else 0.0)
+	_blend(street_rain, quiet * (0.13 if reflected else 0.32) if outside and not memory_active else 0.0)
 
 func _blend(voice: AudioStreamPlayer, gain: float) -> void:
 	if not voice.playing:

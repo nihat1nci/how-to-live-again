@@ -2,24 +2,19 @@
 
 *A rain-soaked, top-down psychological narrative adventure about a missing memory and a city caught at 03:17.*
 
-HOW TO LIVE AGAIN is a story-driven Godot game. Wake in a dark apartment, follow the clues left on a phone and in a photograph, then search a rain-soaked city for the person who has been waiting for you. The things you discover - and the way you respond to them - lead to a new way of seeing the world.
+HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You know how to answer before you know your own name.
 
 ## Current build
 
-`v0.0.4 - Sound and Atmosphere`
-
-The current build includes the opening apartment and Chapter I's city route, with illustrated scenes, animated pixel characters, rain, original music and sound effects. The apartment's phone and photograph point toward the bus stop; after finding a blue fragment outside, Reflection reveals a trail toward the underpass.
+`0.0.5-dev` follows the v2 story through the Prologue and Chapter I. Start a new game for the revised opening. English is the default. The title menu offers Turkish and a still-image mode with instant text.
 
 ## How to play
 
-1. Start a **New Game**. Read or advance the opening dialogue to wake in the apartment.
-2. Inspect the glowing phone and photograph. You can interact with them in either order. The phone contains a message; the photograph points to someone at the bus stop.
-3. Once both clues are found, the apartment door unlocks. Interact with it to leave for the city.
-4. Follow the objective to the bus stop and speak with the stranger. You can also investigate the street and make an optional choice about a stray cat.
-5. Search the park for the blue fragment. Finding it unlocks **Reflection**.
-6. Activate Reflection and follow the revealed footprints to the underpass. Interact with the echo while Reflection is active to finish Chapter I.
-
-The objective panel gives your current goal. Interaction prompts appear when you are near an object; highlighted objects and glints help point out important clues.
+1. Explore the apartment. The blue thread links a notebook and a locked drawer. Look for a ticket, a house key, a seaside photograph and a message.
+2. Leave through the door on the right. In the hallway, check the noticeboard or take the stairs. The shop and the cat are optional.
+3. Talk to the stranger at the shelter or the park gate. Meet Mara and touch the swing. Try the journal after remembering a name.
+4. Use blue focus at the two points on the café glass, moving from left to right. Decide whether to answer the booth, wait or continue on foot.
+5. Cross the underpass twice and compare the sign with its reflection. The current chapter ends at the school window.
 
 ## Controls
 
@@ -28,7 +23,11 @@ The objective panel gives your current goal. Interaction prompts appear when you
 | Move | WASD | Left stick |
 | Interact / advance dialogue | E or Enter; left-click an object or dialogue | Bottom face button |
 | Pause | Escape | Menu button |
-| Toggle Reflection | Q, after finding the blue fragment | Left face button (Xbox X / PlayStation Square) |
+| Blue focus | Q after the swing | Left face button (Xbox X / PlayStation Square) |
+| Journal | Tab, then Left/Right to turn pages | Y, then D-pad |
+| Phone | P | Right shoulder |
+| Back | Escape | B |
+| Skip the opening or swing memory | R | Back / View |
 | Choose a dialogue response | Left/Right, then E; or click a choice | D-pad/stick, then bottom face button |
 | Fullscreen | F11 or the pause menu | Pause menu |
 
@@ -55,7 +54,7 @@ The game currently includes its music, rain and effects in the repository. No se
 
 Use **Save** from the pause menu to create a checkpoint. Story progress is also saved at key moments. Select **Continue** on the title screen to resume; if the newest save is damaged and a valid previous checkpoint exists, the menu offers **Continue from backup**.
 
-Saves retain story flags and the current location, not the exact player position or an unfinished dialogue line. Older apartment and city saves remain supported. See [save behavior](docs/PROJECT_ARCHITECTURE.md#save-behavior).
+Saves retain event IDs, choices and location checkpoints. An earlier city completion continues at the school window. The previous save format is backed up before conversion. See [save behavior](docs/PROJECT_ARCHITECTURE.md#save-behavior).
 
 ## Art and audio
 
@@ -79,6 +78,7 @@ $godot = ".\.tools\Godot_v4.8-stable_win64_console.exe"
 & $godot --headless --path . --script res://tests/smoke_test.gd
 & $godot --headless --path . res://tests/gameplay_flow_test.tscn
 & $godot --headless --path . --fixed-fps 60 res://tests/progression_test.tscn
+& $godot --headless --path . --fixed-fps 60 res://tests/walk_test.tscn
 ```
 
 The tests cover scene loading, keyboard and mouse interaction, both apartment clue orders, the city route, Reflection, chapter completion, save recovery, audio cues, volume settings and interaction placement.
@@ -87,4 +87,5 @@ The tests cover scene loading, keyboard and mouse interaction, both apartment cl
 
 - [Technical architecture and save/audio systems](docs/PROJECT_ARCHITECTURE.md)
 - [Development status and verified features](docs/DEVELOPMENT_STATUS.md)
+- [Story v2 scene mapping and acceptance tests in Turkish](docs/STORY_V2.md)
 - [Visual assets and placement notes](docs/ART.md)

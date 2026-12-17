@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+signal phone_closed
 signal dialogue_finished
 signal line_shown(remaining: int)
 signal choice_selected(choice_index: int)
@@ -31,9 +32,51 @@ var choice_active: bool = false
 var phone_active: bool = false
 var typewriter_progress: float = 0.0
 var previous_focus: Control
+var journal := preload("res://scripts/journal.gd").new()
+var skippable := false
+var hint := Label.new()
+var memory_image := TextureRect.new()
+
+func memory_frame(index: int) -> void:
+	memory_image.visible = index >= 0
+	objective_panel.visible = index < 0 and not GameManager.objective.is_empty()
+	reflection_overlay.visible = index < 0 and GameManager.reflection_active
+	if index >= 0:
+		var image := AtlasTexture.new()
+		image.atlas = preload("res://assets/art/memories.png")
+		var cell := image.atlas.get_size() / 2
+		image.region = Rect2(Vector2(index % 2, floori(index / 2.0)) * cell + Vector2(2, 2), cell - Vector2(4, 4))
+		memory_image.texture = image
 
 func _ready() -> void:
 	_apply_theme()
+	memory_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	memory_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	memory_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	memory_image.hide()
+	add_child(memory_image)
+	move_child(memory_image, 0)
+	$ChoicePanel/ChoiceHint.text = "←   /   →      E"
+	$ObjectivePanel/ObjectiveTitle.text = GameManager.t("HUD.GOAL")
+	$ReflectionOverlay/ModeLabel.text = GameManager.t("HUD.BLUE")
+	phone_continue.text = GameManager.t("HUD.CLICK")
+	$PausePanel/PauseTitle.text = GameManager.t("MENU.PAUSE")
+	$PausePanel/ResumeButton.text = GameManager.t("MENU.RESUME")
+	$PausePanel/MinimizeButton.text = GameManager.t("MENU.MIN")
+	$PausePanel/AudioButton.text = GameManager.t("MENU.AUDIO")
+	$PausePanel/MainMenuButton.text = GameManager.t("MENU.BACK")
+	journal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	journal.hide()
+	add_child(journal)
+	hint.position = Vector2(0, 463)
+	hint.size = Vector2(960, 25)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", UI.PAPER)
+	hint.add_theme_constant_override("outline_size", 5)
+	hint.add_theme_color_override("font_outline_color", UI.INK)
+	add_child(hint)
 	$PausePanel/AudioButton.pressed.connect(_open_audio)
 	if Engine.is_embedded_in_editor():
 		window_mode_button.disabled = true
@@ -84,6 +127,7 @@ func _apply_theme() -> void:
 				child.add_theme_font_override("font", prose)
 
 func _process(delta: float) -> void:
+	hint.visible = not GameManager.dialogue_active and not GameManager.paused
 	if not dialogue_active or GameManager.paused or choice_active:
 		return
 	if phone_active:
@@ -94,6 +138,61 @@ func _process(delta: float) -> void:
 	typewriter_progress = minf(typewriter_progress + TYPEWRITER_SPEED * delta, float(dialogue_label.text.length()))
 	dialogue_label.visible_characters = int(typewriter_progress)
 	continue_label.visible = dialogue_label.visible_characters >= dialogue_label.text.length()
+
+func say(keys: Array, after := Callable(), can_skip := false) -> void:
+	var lines := []
+	for key in keys:
+		lines.append(GameManager.t(key))
+	if after.is_valid():
+		dialogue_finished.connect(after, CONNECT_ONE_SHOT)
+	skippable = can_skip
+	continue_label.text = GameManager.t("HUD.SKIP" if can_skip else "HUD.NEXT")
+	show_dialogue(lines)
+
+func ask(question: String, first: String, second: String, after: Callable) -> void:
+	choice_selected.connect(after, CONNECT_ONE_SHOT)
+	show_choices(GameManager.t(question), [GameManager.t(first), GameManager.t(second)])
+
+func show_notes() -> void:
+	GameManager.dialogue_active = true
+	journal.open()
+
+func _input(event: InputEvent) -> void:
+	if GameManager.paused:
+		return
+	if journal.visible:
+		if event.is_action_pressed("journal") or event.is_action_pressed("back") or event.is_action_pressed("pause"):
+			journal.hide()
+			GameManager.dialogue_active = false
+		elif event.is_action_pressed("ui_left") or event.is_action_pressed("move_left"):
+			journal.step(-1)
+		elif event.is_action_pressed("ui_right") or event.is_action_pressed("move_right") or event.is_action_pressed("interact"):
+			journal.step(1)
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_RIGHT:
+				journal.hide()
+				GameManager.dialogue_active = false
+			else:
+				journal.step(-1 if event.position.x < 480 else 1)
+		get_viewport().set_input_as_handled()
+		return
+	if phone_active and (event.is_action_pressed("back") or event.is_action_pressed("phone")):
+		phone_message.visible_characters = -1
+		_advance_phone_message()
+	elif skippable and dialogue_active and event.is_action_pressed("skip_scene"):
+		dialogue_queue.clear()
+		_show_next_line()
+	elif not GameManager.dialogue_active and event.is_action_pressed("journal"):
+		show_notes()
+	elif not GameManager.dialogue_active and event.is_action_pressed("phone"):
+		if GameManager.has_item("phone"):
+			var message := "I06.PASS2" if GameManager.seen("I06.PASS2") else ("I04.VOICE" if GameManager.reflection_unlocked else "HUD.NO_MSG")
+			show_phone_message(GameManager.t("HUD.PHONE"), GameManager.t(message))
+		else:
+			say(["HUD.NO_PHONE"])
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
@@ -143,6 +242,7 @@ func show_dialogue(lines: Array) -> void:
 
 func _show_next_line() -> void:
 	if dialogue_queue.is_empty():
+		skippable = false
 		dialogue_active = false
 		GameManager.dialogue_active = false
 		dialogue_panel.visible = false
@@ -150,8 +250,8 @@ func _show_next_line() -> void:
 		return
 	dialogue_label.text = dialogue_queue.pop_front()
 	line_shown.emit(dialogue_queue.size())
-	dialogue_label.visible_characters = 0
-	typewriter_progress = 0.0
+	dialogue_label.visible_characters = -1 if GameManager.still_mode else 0
+	typewriter_progress = float(dialogue_label.text.length()) if GameManager.still_mode else 0.0
 	continue_label.visible = false
 
 func advance_dialogue() -> void:
@@ -175,9 +275,9 @@ func show_phone_message(sender: String, message: String) -> void:
 	dialogue_panel.visible = false
 	phone_title.text = "03:17    /    " + sender.to_upper()
 	phone_message.text = message
-	phone_message.visible_characters = 0
+	phone_message.visible_characters = -1 if GameManager.still_mode else 0
 	phone_continue.visible = false
-	typewriter_progress = 0.0
+	typewriter_progress = float(message.length()) if GameManager.still_mode else 0.0
 	phone_panel.visible = true
 	phone_panel.scale = Vector2(0.97, 0.97)
 	var entrance := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -193,6 +293,7 @@ func _advance_phone_message() -> void:
 	dialogue_active = false
 	GameManager.dialogue_active = false
 	phone_panel.visible = false
+	phone_closed.emit()
 
 func _on_phone_panel_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and phone_active and not GameManager.paused:
@@ -241,7 +342,7 @@ func toggle_pause() -> void:
 	choice_panel.visible = choice_active and not GameManager.paused
 	pause_panel.visible = GameManager.paused
 	if GameManager.paused:
-		$PausePanel/SaveButton.text = "Save"
+		$PausePanel/SaveButton.text = GameManager.t("MENU.SAVE")
 		$PausePanel/ResumeButton.grab_focus()
 	elif is_instance_valid(previous_focus) and previous_focus.is_visible_in_tree():
 		previous_focus.grab_focus()
@@ -260,13 +361,13 @@ func _on_minimize_pressed() -> void:
 
 func _on_window_mode_changed(is_fullscreen: bool) -> void:
 	if is_instance_valid(window_mode_button):
-		window_mode_button.text = "Return to Windowed" if is_fullscreen else "Enter Fullscreen"
+		window_mode_button.text = GameManager.t("MENU.WINDOW" if is_fullscreen else "MENU.FULL")
 
 func _on_save_pressed() -> void:
 	if SaveSystem.save_game():
-		$PausePanel/SaveButton.text = "Saved"
+		$PausePanel/SaveButton.text = GameManager.t("MENU.SAVED")
 	else:
-		$PausePanel/SaveButton.text = "Save failed"
+		$PausePanel/SaveButton.text = GameManager.t("MENU.FAILED")
 
 func _on_main_menu_pressed() -> void:
 	get_tree().paused = false

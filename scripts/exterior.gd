@@ -2,74 +2,92 @@ extends Node2D
 
 const PlayerScene := preload("res://scenes/player.tscn")
 const HUDScene := preload("res://scenes/hud.tscn")
-const InteractableScript := preload("res://scripts/interactable.gd")
-const PixelExteriorPainterScript := preload("res://scripts/pixel_exterior_painter.gd")
-
+const Street := preload("res://scripts/pixel_exterior_painter.gd")
+const Places := preload("res://scripts/chapter_painter.gd")
 const Rain := preload("res://scripts/rain.gd")
+const SPAWNS := {
+	"hall": Vector2(98, 431), "market": Vector2(777, 434),
+	"park": Vector2(188, 447), "school": Vector2(422, 444),
+}
+const RETURNS := {"market": 488, "park": 1086, "school": 1476, "hall": 116}
 var player: CharacterBody2D
 var hud: CanvasLayer
 var world_painter: Node2D
-var pending_choice: String = ""
+var rain: Node2D
+var place: String
+var rings := 0
+var ring_delay := 0.0
+var feed_origin := Vector2.ZERO
+const SWING_EVENT := "I04.SWING.FIRST"
+var memory := false
+var travelling := false
 
 func _ready() -> void:
 	GameManager.paused = false
 	GameManager.dialogue_active = false
 	get_tree().paused = false
-	Sound.enter(Sound.Place.STREET)
-	_setup_world()
-	_setup_player()
-	_setup_interactions()
-	_setup_hud()
-	_update_city_objective()
+	place = GameManager.state.checkpoint_id
+	if place == "room":
+		place = "street"
+	var outside := place in ["street", "park", "school"]
+	Sound.enter(Sound.Place.STREET if outside else Sound.Place.ROOM)
+	_setup_world(outside)
+	_setup_player(outside)
+	hud = HUDScene.instantiate()
+	add_child(hud)
+	match place:
+		"hall": _hall()
+		"street": _street()
+		"market": _market()
+		"park": _park()
+		"school": _school()
+	_refresh()
 
-	if not GameManager.city_intro_seen:
-		GameManager.city_intro_seen = true
-		hud.show_dialogue([
-			"The door clicks shut behind you.",
-			"No cars. No voices. Only rain.",
-			"One streetlight blinks at the end of the block."
-		])
-		SaveSystem.save_game()
-
-func _update_city_objective() -> void:
-	# Players may reach the park before the stranger, including in older saves.
-	if GameManager.chapter_one_complete:
-		GameManager.set_objective("Chapter I complete.")
-	elif GameManager.memory_fragment_found:
-		GameManager.set_objective("Use Reflection at the underpass. (Q / left face button)")
-	elif GameManager.mysterious_person_met:
-		GameManager.set_objective("Look for the blue glimmer in the park.")
+func _setup_world(outside: bool) -> void:
+	if place == "street":
+		world_painter = Street.new()
 	else:
-		GameManager.set_objective("Reach the bus stop.")
-
-func _setup_world() -> void:
-	world_painter = PixelExteriorPainterScript.new()
+		world_painter = Places.new()
+		world_painter.place = place
 	world_painter.z_index = -10
 	add_child(world_painter)
-	if GameManager.mysterious_person_met:
-		world_painter.hide_stranger()
-	if GameManager.stray_interaction_resolved:
-		world_painter.hide_cat()
+	var width := 1600 if place == "street" else 960
+	var top := 472 if place == "street" else (382 if place in ["park", "school"] else 369)
+	var bottom := 680 if place == "street" else 503
+	_wall("Buildings", Rect2(0, 0, width, top))
+	_wall("StreetBoundaryBottom", Rect2(0, bottom, width, 80))
+	_wall("StreetBoundaryLeft", Rect2(-40, 0, 40, 720))
+	_wall("StreetBoundaryRight", Rect2(width, 0, 40, 720))
+	if outside:
+		rain = Rain.new()
+		rain.z_index = 25
+		rain.extent = Vector2(width, 720 if place == "street" else 540)
+		add_child(rain)
 
-	# The painted facades end at the back edge of the sidewalk.
-	_create_collision_box("Buildings", Vector2(800, 230), Vector2(1600, 484))
-	_create_collision_box("StreetBoundaryBottom", Vector2(800, 700), Vector2(1600, 40))
-	_create_collision_box("StreetBoundaryLeft", Vector2(-24, 360), Vector2(48, 720))
-	_create_collision_box("StreetBoundaryRight", Vector2(1624, 360), Vector2(48, 720))
-	var rain := Rain.new()
-	rain.z_index = 25
-	add_child(rain)
+func _wall(id: String, bounds: Rect2) -> void:
+	var body := StaticBody2D.new()
+	body.name = id
+	body.position = bounds.get_center()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = bounds.size
+	body.add_child(shape)
+	add_child(body)
 
-func _setup_player() -> void:
+func _setup_player(outside: bool) -> void:
 	player = PlayerScene.instantiate()
-	player.position = Vector2(100, 550)
-	player.can_move = true
-	player.figure.wet_street = true
+	player.figure.wet_street = outside
 	add_child(player)
+	if place != "street":
+		player.position = SPAWNS[place]
+		if place == "hall" and GameManager.arrival == "street":
+			player.position.x = 824
+		return
+	player.position = Vector2(RETURNS.get(GameManager.arrival, 107), 551)
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, -190)
 	camera.zoom = Vector2(0.75, 0.75)
-	camera.position_smoothing_enabled = true
+	camera.position_smoothing_enabled = not GameManager.still_mode
 	camera.position_smoothing_speed = 3.2
 	camera.limit_left = 0
 	camera.limit_top = 0
@@ -77,195 +95,401 @@ func _setup_player() -> void:
 	camera.limit_bottom = 720
 	player.add_child(camera)
 
-func _setup_hud() -> void:
-	hud = HUDScene.instantiate()
-	add_child(hud)
-	hud.choice_selected.connect(_on_choice_selected)
-
-func _setup_interactions() -> void:
-	_create_interactable("Payphone", Vector2(296, 466), Vector2(87, 186), "Answer the ringing phone", _inspect_payphone)
-	_create_interactable("ConvenienceStore", Vector2(486, 452), Vector2(194, 166), "Look inside the convenience store", _inspect_store)
-	_create_interactable("BusStop", Vector2(807, 481), Vector2(172, 179), "Inspect the empty bus stop" if GameManager.mysterious_person_met else "Speak to the stranger", _inspect_stranger)
-	if not GameManager.stray_interaction_resolved:
-		_create_interactable("StrayCat", Vector2(1060, 545), Vector2(82, 76), "Approach the stray cat", _meet_cat)
-	_create_interactable("MemoryFragment", Vector2(1190, 525), Vector2(90, 72), "Inspect the memory trace" if GameManager.memory_fragment_found else "Pick up the blue fragment", _find_memory_fragment)
-	_create_interactable("ClosedCafe", Vector2(1314, 459), Vector2(152, 175), "Read the note on the cafe door", _inspect_cafe)
-	_create_interactable("UnderpassEcho", Vector2(1525, 481), Vector2(124, 195), "Look into the underpass", _inspect_underpass)
-
-func _create_interactable(interaction_name: String, position: Vector2, size: Vector2, prompt: String, callback: Callable) -> void:
-	var interaction: Area2D = InteractableScript.new()
-	interaction.name = interaction_name
-	interaction.position = position
-	interaction.prompt_text = prompt
-	interaction.collision_layer = 1
-	interaction.collision_mask = 2
+func _zone(id: String, x: float, width: float, key: String, action: Callable, y := 360.0, height := 194.0) -> void:
+	var area := Interactable.new()
+	area.name = id
+	area.position = Vector2(x, y)
+	area.prompt_text = key
+	area.require_proximity = true
+	area.collision_layer = 1
+	area.collision_mask = 2
 	var shape := CollisionShape2D.new()
-	var rectangle := RectangleShape2D.new()
-	rectangle.size = size
-	shape.shape = rectangle
-	interaction.add_child(shape)
-	interaction.interacted.connect(player.play_interaction_animation)
-	interaction.interacted.connect(callback)
-	add_child(interaction)
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = Vector2(width, height)
+	area.add_child(shape)
+	area.interacted.connect(_act.bind(action))
+	add_child(area)
 
-func _create_collision_box(box_name: String, position: Vector2, size: Vector2) -> void:
-	var body := StaticBody2D.new()
-	body.name = box_name
-	body.position = position
-	body.collision_layer = 1
-	var shape := CollisionShape2D.new()
-	var rectangle := RectangleShape2D.new()
-	rectangle.size = size
-	shape.shape = rectangle
-	body.add_child(shape)
-	add_child(body)
-
-func _inspect_payphone() -> void:
-	hud.show_dialogue([
-		"The phone rings from inside the booth.",
-		"The receiver is already off the hook.",
-		"A breath. Then a whisper: \"Don't wait for the last bus.\""
-	])
-
-func _inspect_store() -> void:
-	hud.show_dialogue([
-		"The shop door is chained shut from the inside.",
-		"Every clock on the wall reads 03:17.",
-		"A receipt curls beneath the door. Today's date is scratched out."
-	])
-
-func _inspect_stranger() -> void:
-	if GameManager.mysterious_person_met:
-		hud.show_dialogue(["The bus stop is empty now.", "A damp handprint darkens the bench."])
+func _act(action: Callable) -> void:
+	if travelling or not player.can_move or GameManager.dialogue_active or GameManager.paused:
 		return
-	pending_choice = "stranger"
-	hud.dialogue_finished.connect(_ask_stranger_question, CONNECT_ONE_SHOT)
-	hud.show_dialogue([
-		"A person waits beneath the shelter, perfectly dry.",
-		"They look at the empty road. \"You heard it too, didn't you?\"",
-		"Before you can answer, they glance toward the park."
-	])
+	player.play_interaction_animation()
+	action.call()
 
-func _ask_stranger_question() -> void:
-	hud.show_choices("What do you say?", ["\"What did you hear?\"", "\"Who are you waiting for?\""])
-
-func _inspect_cafe() -> void:
-	hud.show_dialogue([
-		"A handwritten note is taped to the cafe door:",
-		"\"Closed until the rain stops.\"",
-		"The ink is still wet."
-	])
-
-func _meet_cat() -> void:
-	if GameManager.stray_interaction_resolved and GameManager.stray_helped:
-		hud.show_dialogue(["The cat recognizes you.", "It keeps pace for a few steps, then slips beneath a parked car."])
+func _go(next: String) -> void:
+	if travelling:
 		return
-	if GameManager.stray_interaction_resolved:
-		hud.show_dialogue(["The cat watches from a safe distance.", "It has found its own way through the rain."])
-		return
-	GameManager.stray_met = true
-	pending_choice = "cat"
-	hud.dialogue_finished.connect(_ask_about_cat, CONNECT_ONE_SHOT)
-	hud.show_dialogue([
-		"A small stray watches from beneath the shelter.",
-		"It is wary, but not afraid.",
-		"There is a wrapped snack in your coat pocket."
-	])
+	travelling = true
+	player.can_move = false
+	GameManager.travel(next, place)
 
-func _ask_about_cat() -> void:
-	hud.show_choices("What do you do?", ["Leave the food and step back", "Give it space and move on"])
+func _refresh() -> void:
+	GameManager.refresh_objective()
+	hud.hint.text = ""
+	match place:
+		"street":
+			var moved := GameManager.seen("I06.PASS1") and not GameManager.chapter_one_complete
+			var lost := GameManager.seen("I06.PASS2") and not GameManager.chapter_one_complete
+			$HallDoor.position.x = 944 if moved else 105
+			$ParkGate.enabled = not lost
+			$BusStop.prompt_text = "ACT.BUS" if GameManager.seen("I02.WARN") else "ACT.TALK"
+			$UnderpassEcho.prompt_text = "ACT.STAIRS" if GameManager.seen("I06.STAIRS") else ("ACT.WATER" if lost else "ACT.CROSS")
+			$Napkin.enabled = GameManager.reflection_unlocked
+			if GameManager.reflection_unlocked and not GameManager.seen("I06.STAIRS"):
+				hud.hint.text = GameManager.t("I04.HINT")
+			world_painter.stranger.visible = not GameManager.seen("I02.WARN")
+			rain.reverse = lost
+		"market":
+			$StrayCat.enabled = not GameManager.seen("I01.FOLLOW")
+			$StrayCat.prompt_text = "ACT.FOLLOW" if GameManager.seen("I01.FEED_CAT") else "ACT.CAT"
+			$Checkout.prompt_text = "ACT.CALL" if GameManager.has_item("number") and not GameManager.seen("I01.CALL") else "ACT.TILL"
+		"park":
+			$Mara.prompt_text = "ACT.MARA" if GameManager.seen("I03.MARA") else "ACT.WOMAN"
+			$Swing.prompt_text = "ACT.REPLAY" if GameManager.reflection_unlocked else "ACT.SWING"
+			$Coffee.enabled = GameManager.life_count() >= 4
+			$Board.enabled = not GameManager.seen("I03.BENCH")
+			if GameManager.reflection_unlocked:
+				hud.hint.text = GameManager.t("HUD.STREET") + "   ←"
 
-func _on_choice_selected(choice_index: int) -> void:
-	if pending_choice == "stranger":
-		pending_choice = ""
-		GameManager.mysterious_person_met = true
-		hud.dialogue_finished.connect(_hide_stranger, CONNECT_ONE_SHOT)
-		if choice_index == 0:
-			hud.show_dialogue([
-				"\"I heard a voice under the street,\" they say.",
-				"\"It used your name.\"",
-				"They are gone before you can ask how they know it."
-			])
-		else:
-			hud.show_dialogue([
-				"\"Someone is waiting below,\" they say.",
-				"\"But it isn't the person you think.\"",
-				"They are gone before you can ask another question."
-			])
-		_update_city_objective()
-		SaveSystem.save_game()
+func _process(delta: float) -> void:
+	if travelling or GameManager.dialogue_active or GameManager.paused:
 		return
-	if pending_choice != "cat" or GameManager.stray_helped:
+	if place == "market":
+		_update_cat()
+	if place != "street":
 		return
-	pending_choice = ""
-	GameManager.stray_helped = choice_index == 0
-	GameManager.stray_interaction_resolved = true
-	hud.dialogue_finished.connect(_hide_cat, CONNECT_ONE_SHOT)
-	SaveSystem.save_game()
-	if choice_index == 0:
-		hud.show_dialogue([
-			"You place the snack on the dry side of the pavement.",
-			"After you step away, the cat eats.",
-			"For a moment, the empty street feels a little less empty."
-		])
+	if not GameManager.seen("I02.WARN"):
+		var at_gate := player.position.x > 966
+		world_painter.stranger.position.x = 1080 if at_gate else 819
+		$BusStop.enabled = not at_gate
+		$ParkGate.prompt_text = "ACT.TALK" if at_gate else "ACT.PARK"
 	else:
-		hud.show_dialogue([
-			"You leave the cat to its own night.",
-			"It watches you go, then disappears beneath the shelter.",
-			"Not every kindness needs to become a promise."
-		])
+		$BusStop.enabled = true
+		$ParkGate.prompt_text = "ACT.PARK"
+	if GameManager.seen("I05.CAFE") and not GameManager.seen("I06.CALL"):
+		# The first ring carries across town. Count the next two at the booth,
+		# otherwise the walk from the café outlasts the entire choice.
+		if rings > 0 and absf(player.position.x - $Payphone.position.x) > 185:
+			return
+		ring_delay -= delta
+		if ring_delay <= 0 and rings < 3:
+			rings += 1
+			ring_delay = 2.25
+			Sound.play("ring")
+			world_painter.rings = rings
+			if rings == 3:
+				GameManager.record("I06.ARROW")
+				hud.hint.text = GameManager.t("I06.WAIT")
 
-func _hide_stranger() -> void:
-	$BusStop.prompt_text = "Inspect the empty bus stop"
-	world_painter.hide_stranger()
+func _hall() -> void:
+	_zone("Radio", 197, 115, "ACT.RADIO", hud.say.bind(["I01.RADIO", "I01.ADDRESS"]))
+	_zone("Bags", 682, 100, "ACT.BAGS", hud.say.bind(["I01.BAGS"]))
+	_zone("Noticeboard", 892, 106, "ACT.BOARD", _notice, 293, 250)
+	_zone("Downstairs", 890, 114, "ACT.EXIT", _go.bind("street"), 470, 65)
 
-func _hide_cat() -> void:
-	world_painter.hide_cat()
-	var cat_interaction := get_node_or_null("StrayCat")
-	if cat_interaction:
-		cat_interaction.queue_free()
+func _notice() -> void:
+	if GameManager.record("I01.BOARD"):
+		hud.say(["I01.BOARD", "I01.NUMBER", "I01.POCKET"])
+	else:
+		hud.say(["I01.BOARD"])
 
-func _find_memory_fragment() -> void:
-	if GameManager.memory_fragment_found:
-		hud.show_dialogue(["The blue light is quiet now.", "Use Q or the left face button to toggle Reflection."])
+func _market() -> void:
+	_zone("ShopExit", 900, 90, "HUD.STREET", _go.bind("street"), 373, 245)
+	_zone("Checkout", 657, 190, "ACT.TILL", _checkout)
+	_zone("StrayCat", 361, 136, "ACT.CAT", _cat, 404, 134)
+	if GameManager.seen("I01.FOOD"):
+		feed_origin = Vector2(361, 420)
+		if GameManager.seen("I01.FEED_CAT"):
+			$StrayCat.position.x = 223
+			world_painter.cat_x = 223
+
+func _checkout() -> void:
+	if GameManager.has_item("number") and GameManager.record("I01.CALL"):
+		Sound.play("ring")
+		hud.say(["I01.TILL", "I01.CALL", "I01.BREATH"])
+		_refresh()
+	else:
+		hud.say(["I01.TILL"])
+
+func _cat() -> void:
+	if GameManager.seen("I01.FEED_CAT"):
+		if GameManager.record("I01.FOLLOW"):
+			hud.say(["I01.TRACK"])
+			_refresh()
+	elif GameManager.seen("I01.FOOD"):
+		hud.say(["I01.FOOD"])
+	else:
+		hud.ask("I01.CAT", "I01.FEED", "I01.WAIT", _offer_food)
+
+func _offer_food(answer: int) -> void:
+	if answer == 0:
+		feed_origin = player.position
+		GameManager.record("I01.FOOD")
+		hud.say(["I01.FOOD"])
+
+func _update_cat() -> void:
+	if GameManager.seen("I01.FOOD") and not GameManager.seen("I01.FEED_CAT") and player.position.distance_to(feed_origin) > 85 and absf(player.position.x - 361) > 85:
+		GameManager.record("I01.FEED_CAT")
+		world_painter.feed_cat()
+		$StrayCat.position.x = 223
+		hud.say(["I01.FED"])
+		_refresh()
+
+func _street() -> void:
+	_zone("HallDoor", 105, 104, "ACT.HALL", _go.bind("hall"), 465, 164)
+	_zone("Payphone", 296, 92, "ACT.BOOTH", _payphone, 464, 196)
+	_zone("ConvenienceStore", 486, 174, "ACT.MARKET", _go.bind("market"), 459, 202)
+	_wall("CarBody", Rect2(471, 589, 194, 38))
+	_zone("Car", 582, 216, "ACT.CAR", _car, 611, 117)
+	_zone("BusStop", 807, 202, "ACT.TALK", _stranger, 480, 216)
+	_zone("ParkGate", 1080, 178, "ACT.PARK", _gate, 487, 218)
+	_zone("ClosedCafe", 1308, 88, "ACT.GLASS", _glass.bind(false), 469, 191)
+	_zone("Napkin", 1401, 67, "ACT.NAPKIN", _glass.bind(true), 469, 191)
+	_zone("UnderpassEcho", 1522, 126, "ACT.CROSS", _underpass, 496, 235)
+	if GameManager.seen("I06.ARROW"):
+		rings = 3
+		world_painter.rings = 3
+
+func _car() -> void:
+	if GameManager.record("I01.CAR"):
+		Sound.play("door")
+		hud.say(["I01.CAR"])
+	else:
+		hud.say(["I01.CLOSED"])
+
+func _gate() -> void:
+	if not GameManager.seen("I02.WARN"):
+		_stranger()
+	elif not GameManager.seen("I06.PASS2") or GameManager.chapter_one_complete:
+		_go("park")
+
+func _stranger() -> void:
+	if GameManager.seen("I02.WARN"):
+		hud.say(["I01.COME", "I02.MARKS" if GameManager.state.choices.get("I02.WARN") == "bus" else "I01.COUNT"])
 		return
-	GameManager.memory_fragment_found = true
-	Sound.play("echo")
-	$MemoryFragment.prompt_text = "Inspect the memory trace"
-	GameManager.reflection_unlocked = true
-	_update_city_objective()
-	SaveSystem.save_game()
-	hud.show_dialogue([
-		"A small blue shard lies beside the bench.",
-		"Your reflection reaches for it before you do.",
-		"Something inside you answers. Press Q or the left face button to see the city differently."
-	])
+	hud.say(["I01.COME", "I01.COUNT", "I02.EARLY", "I02.ME", "I02.KNOW"], _ask_stranger)
 
-func _inspect_underpass() -> void:
+func _ask_stranger() -> void:
+	hud.ask("I02.ASK", "I02.WHERE", "I02.BUS", _answer)
+
+func _answer(answer: int) -> void:
+	var lines := ["I02.PARK"] if answer == 0 else ["I02.COUNT", "I02.MARKS", "I02.STOP"]
+	lines.append_array(["I02.SLOW", "I02.NAME", "I02.STRANGER", "I02.WARN", "I02.TAP"])
+	hud.say(lines, _warned.bind("park" if answer == 0 else "bus"))
+
+func _warned(branch: String) -> void:
+	GameManager.record("I02.WARN", branch)
+	Sound.play("wood_0")
+	get_tree().create_timer(0.22, false).timeout.connect(_tap)
+	_refresh()
+
+func _tap() -> void:
+	Sound.play("wood_1")
+
+func _park() -> void:
+	_zone("ParkExit", 56, 107, "HUD.STREET", _go.bind("street"), 466, 85)
+	_zone("Cart", 120, 107, "ACT.CART", _cart, 350, 150)
+	_zone("Tea", 246, 80, "ACT.TEA", _tea)
+	_zone("Mara", 357, 112, "ACT.WOMAN", _mara)
+	_zone("Board", 481, 99, "ACT.BENCH", _board)
+	_zone("Beds", 631, 116, "ACT.BEDS", _water)
+	_zone("Swing", 805, 148, "ACT.SWING", _swing)
+	_zone("Coffee", 555, 71, "ACT.COFFEE", hud.say.bind(["I03.COFFEE", "I03.COFFEE_A"]), 462, 64)
+
+func _mara() -> void:
+	if not GameManager.seen("I03.MARA"):
+		hud.say(["I03.PLANK", "I03.ALONE", "I03.HERE", "I03.BOX", "I03.NAME", "I03.UNKNOWN", "I03.LATER"], _met_mara)
+	elif GameManager.reflection_unlocked and GameManager.record("I04.NAME"):
+		hud.say(["I04.RETURN", "I03.MARA.NAME_RETURN"])
+	elif not GameManager.seen("I03.BENCH"):
+		_offer_board()
+	else:
+		hud.say(["I03.REST" if GameManager.seen("I03.WATER") else "I03.WATER_HINT"])
+
+func _met_mara() -> void:
+	GameManager.record("I03.MARA")
+	_refresh()
+	Sound.play("chain")
+	hud.say(["I03.CHAIN"], _offer_board)
+
+func _offer_board() -> void:
+	hud.ask("I03.PLANK", "I03.HELP", "I03.DEFER", _board_choice)
+
+func _board_choice(answer: int) -> void:
+	if answer == 0:
+		hud.say(["I03.OTHER"])
+	else:
+		GameManager.record("I03.DEFER")
+
+func _board() -> void:
+	if not GameManager.seen("I03.MARA"):
+		_mara()
+	elif GameManager.record("I03.BENCH"):
+		Sound.play("latch")
+		_refresh()
+		var lines := ["I03.REPAIR", "I03.WHO", "I03.ME"]
+		if not GameManager.has_item("coupling"):
+			lines.append("I03.WATER_HINT")
+		hud.say(lines)
+
+func _cart() -> void:
+	if not GameManager.seen("I03.MARA"):
+		_mara()
+		return
+	GameManager.record("I03.RING")
+	hud.say(["I03.RING"])
+
+func _water() -> void:
+	if not GameManager.seen("I03.MARA"):
+		_mara()
+	elif not GameManager.has_item("coupling"):
+		hud.say(["I03.WATER_HINT"])
+	elif GameManager.record("I03.WATER"):
+		Sound.play("latch")
+		hud.say(["I03.WATER", "I03.TOMORROW"])
+		_refresh()
+	else:
+		hud.say(["I03.TOMORROW"])
+
+func _tea() -> void:
+	if not GameManager.seen("I03.MARA"):
+		_mara()
+		return
+	GameManager.record("I03.TEA")
+	hud.say(["I03.TEA", "I03.SIP"])
+	_refresh()
+
+func _swing() -> void:
+	if not GameManager.seen("I03.MARA"):
+		hud.say(["I04.INSPECT"])
+	elif GameManager.reflection_unlocked:
+		hud.ask("I04.RECALL", "I04.NOTES", "I04.REPLAY", _recall)
+	else:
+		_play_memory()
+
+func _recall(answer: int) -> void:
+	if answer == 0:
+		hud.show_notes()
+	else:
+		_play_memory()
+
+func _play_memory() -> void:
+	memory = true
+	player.can_move = false
+	player.velocity = Vector2.ZERO
+	Sound.memory_active = true
+	Sound.update_mix()
+	Sound.play("chain")
+	rain.hide()
+	world_painter.memory = true
+	hud.line_shown.connect(_memory_frame)
+	hud.say(["I04.INSPECT", "I04.CALL", "I04.RUN", "I04.AGAIN", "I04.SHOE", "I04.KNOT", "I04.BLUE", "I04.VOICE"], _finish_memory, true)
+
+func _memory_frame(remaining: int) -> void:
+	hud.memory_frame(0 if remaining > 3 else (1 if remaining > 1 else -1))
+
+func _finish_memory() -> void:
+	if not memory:
+		return
+	memory = false
+	hud.line_shown.disconnect(_memory_frame)
+	hud.memory_frame(-1)
+	world_painter.memory = false
+	rain.show()
+	player.can_move = true
+	Sound.memory_active = false
+	Sound.update_mix()
+	if GameManager.record(SWING_EVENT):
+		Sound.play("echo")
+	_refresh()
+
+func _glass(right: bool) -> void:
+	if not GameManager.reflection_unlocked or GameManager.seen("I05.CAFE"):
+		hud.say(["I05.LOCKED"])
+	elif not GameManager.reflection_active:
+		hud.say(["I04.HINT"])
+	elif not GameManager.seen("I05.GLASS"):
+		if right:
+			hud.say(["I05.FIRST"])
+			return
+		GameManager.record("I05.GLASS")
+		hud.memory_frame(2)
+		hud.say(["I05.GLASS", "I05.DREAM", "I05.DAY", "I05.BUSY"], hud.memory_frame.bind(-1))
+	elif not right:
+		hud.say(["I05.NEXT"])
+	else:
+		hud.memory_frame(3)
+		hud.say(["I05.NAPKIN", "I05.COUNTER", "I05.READ", "I05.BIRD", "I05.RING"], _cafe_done)
+
+func _cafe_done() -> void:
+	hud.memory_frame(-1)
+	GameManager.record("I05.CAFE")
+	_refresh()
+
+func _payphone() -> void:
+	if not GameManager.seen("I05.CAFE") or GameManager.seen("I06.CALL"):
+		hud.say(["I06.DEAD"])
+		return
+	var lines := ["I06.VOICE", "I06.WHO", "I06.PLEASE", "I06.SELF"]
+	world_painter.rings = 0
+	if rings >= 3:
+		lines.push_front("I06.WAIT")
+	GameManager.record("I06.CALL", "wait" if rings >= 3 else "answer")
+	hud.say(lines)
+
+func _underpass() -> void:
 	if GameManager.chapter_one_complete:
-		hud.show_dialogue(["The impossible street is quiet again.", "Your phone has no signal. It still shows one new message."])
-		return
-	if not GameManager.reflection_unlocked:
-		hud.show_dialogue([
-			"The underpass descends into a wall of darkness.",
-			"Somewhere below, someone says your name."
-		])
-		return
-	if not GameManager.reflection_active:
-		hud.show_dialogue(["Only wet concrete and old posters.", "Press Q or the left face button. The blue reflection is waiting."])
-		return
-	_complete_chapter()
+		_go("school")
+	elif not GameManager.seen("I05.CAFE"):
+		hud.say(["I06.EARLY"])
+	elif not GameManager.seen("I06.PASS1"):
+		var lines := []
+		if not GameManager.seen("I06.CALL"):
+			GameManager.apply_event("I06.CALL", "announcement")
+			lines.append("I06.PA")
+			Sound.play("static")
+		lines.append("I06.PASS1")
+		if GameManager.seen("I01.CAR"):
+			lines.append("I06.CAR")
+		GameManager.record("I06.PASS1")
+		_cross_street()
+		hud.say(lines)
+	elif not GameManager.seen("I06.PASS2"):
+		GameManager.record("I06.PASS2")
+		GameManager.reflection_active = false
+		hud.reflection_overlay.hide()
+		Sound.update_mix()
+		Sound.play("buzz")
+		_refresh()
+		player.position = Vector2(1453, 555)
+		hud.say(["I06.PASS2", "I06.REVERSE"])
+	elif GameManager.seen("I06.STAIRS"):
+		_reach_school()
+	elif not GameManager.reflection_active:
+		hud.say(["I06.FOCUS", "I04.HINT"])
+	else:
+		GameManager.record("I06.STAIRS")
+		Sound.play("echo", 0.68)
+		_refresh()
+		hud.say(["I06.TRACE", "I06.STAIRS"])
 
-func _complete_chapter() -> void:
-	Sound.play("echo", 0.5)
-	world_painter.start_impossible_event()
-	GameManager.chapter_one_complete = true
-	_update_city_objective()
-	SaveSystem.save_game()
-	hud.show_dialogue([
-		"The lights in every window turn on at once.",
-		"Your shadow stays still when you move.",
-		"Far above the street, someone waves from your apartment window.",
-		"Your phone lights up: UNKNOWN: \"You are not alone.\"",
-		"CHAPTER I - THE EMPTY CITY"
-	])
+func _cross_street() -> void:
+	player.position = Vector2(711, 560)
+	get_viewport().get_camera_2d().reset_smoothing()
+	_refresh()
+
+func _reach_school() -> void:
+	GameManager.apply_event("I06.SCHOOL")
+	_go("school")
+
+func _school() -> void:
+	_zone("SchoolExit", 127, 172, "HUD.STREET", _go.bind("street"), 413, 175)
+	_zone("SchoolWindow", 579, 209, "ACT.SCHOOL", _window, 312, 306)
+	if not GameManager.seen("I06.CHILD"):
+		_window()
+
+func _window() -> void:
+	hud.say(["I06.WINDOW", "I06.CHILD", "I06.DONE"], _window_done)
+
+func _window_done() -> void:
+	GameManager.record("I06.CHILD")

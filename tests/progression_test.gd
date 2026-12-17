@@ -18,14 +18,16 @@ func _run() -> void:
 	SaveSystem.save_path = test_path
 	Sound.settings_path = test_path + ".cfg"
 	Sound.load_levels()
-	get_tree().create_timer(30.0).timeout.connect(_timeout)
+	get_tree().create_timer(110.0).timeout.connect(_timeout)
+	GameManager.language = 0
 	_check_save_recovery()
+	_check_story_migration()
 	_clear_test_files()
 	GameManager.change_scene(MENU)
 	await get_tree().scene_changed
 	await _check_audio_settings()
-	await _play_route(true)
-	await _play_route(false)
+	for route in ["wait", "answer", "announcement"]:
+		await _play_route(route)
 	_clear_test_files()
 	print("Progression checks: %d, failures: %d" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -66,107 +68,218 @@ func _check_steps(player: CharacterBody2D, clip: String) -> void:
 	_expect(Sound.effects[clip].playing, "walking triggers " + clip)
 	player.velocity = Vector2.ZERO
 
-func _play_route(resume: bool) -> void:
+func _play_route(route: String) -> void:
+	var explore := route == "wait"
+	GameManager.language = 1 if explore else 0
+	GameManager.still_mode = route == "announcement"
+	Sound.set_level("Master", 0 if GameManager.still_mode else 85)
 	get_tree().current_scene._on_new_game_pressed()
 	await get_tree().scene_changed
 	var room := get_tree().current_scene
 	_expect(room.scene_file_path == ROOM, "New Game starts in the apartment")
+	_expect(Sound.effects.knock.playing and not room.player.can_move, "knock and wake up")
 	_finish_dialogue(room.hud)
-	_expect(Sound.effects.buzz.playing, "the phone buzz matches the last opening line")
-	await get_tree().create_timer(2.0).timeout
-	_expect(room.player.can_move and not room.black_overlay.visible, "opening fade releases input")
-	_expect(Sound.place == Sound.Place.ROOM and Sound.window_rain.playing, "apartment uses sheltered rain")
-	_expect(room.player.figure.scale.x > 1.5, "the apartment figure is scaled independently of its feet")
-
-	if resume:
+	_expect(room.player.can_move and GameManager.objective == GameManager.t("P01.OBJECTIVE"), "wake releases movement")
+	_expect(not GameManager.t("J.START").contains("Elias"), "name withheld before swing")
+	if explore:
 		await _check_steps(room.player, "wood_0")
-		await _use_at(room, "FrozenClock", Vector2(532, 196))
+		await _walk_into_wall(room.player, Vector2(1100, 390), "move_right")
+		_expect(room.player.position.x <= 1175.1, "locked threshold blocks movement")
+		_interact()
+		_expect(room.hud.dialogue_label.text == GameManager.t("P03.HOOK"), "early door hint")
+		_finish_dialogue(room.hud)
 		await _use_at(room, "LockedDrawer", Vector2(296, 244))
+		_expect(not GameManager.has_item("house_key"), "no early drawer reward")
+		await _use_at(room, "Phone", Vector2(652, 542))
+		_expect(not GameManager.has_item("phone"), "no early message")
+		await _use_at(room, "Mirror", Vector2(406, 248))
+		await _use_at(room, "Mirror", Vector2(406, 248))
+		_expect(GameManager.state.seen_events.count("P02.MIRROR") == 1, "mirror lag is one-shot")
+		await _walk_into_wall(room.player, Vector2(406, 287), "move_up")
+		_expect(is_equal_approx(room.player.position.y, 239.0), "vanity footprint")
+		_expect(not room.player.test_move(Transform2D(0.0, Vector2(1106, 507)), Vector2(0, 123)), "old sink is clear")
+		await _use_at(room, "Calendar", Vector2(156, 508))
+		await _use_at(room, "Cup", Vector2(582, 452))
+		await _use_at(room, "Plates", Vector2(995, 259))
+		await _use_at(room, "Note", Vector2(1079, 260))
+		await _use_at(room, "Refrigerator", Vector2(1155, 260))
+		room.player.position = Vector2(770, 276)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_expect(GameManager.seen("P02.TV"), "crossing the room wakes the television")
+		_finish_dialogue(room.hud)
+		await _use_at(room, "FrozenClock", Vector2(532, 196))
 		await _use_at(room, "Window", Vector2(690, 198))
 		await _use_at(room, "Television", Vector2(786, 274))
-		_expect(Sound.effects.static.playing, "the television plays static")
-		await _use_at(room, "Refrigerator", Vector2(1155, 260))
-		await _use_at(room, "Mirror", Vector2(406, 248))
-		await _walk_into_wall(room.player, Vector2(406, 287), "move_up")
-		_expect(is_equal_approx(room.player.position.y, 239.0), "the new vanity blocks movement at its base")
-		_expect(not room.player.test_move(Transform2D(0.0, Vector2(1106, 507)), Vector2(0, 123)), "the old sink location is clear")
-		await _use_at(room, "Notebook", Vector2(629, 455))
-		_expect(room.get_node("Mirror").position.y < 169, "the mirror can be clicked on the back wall")
-		await _walk_into_wall(room.player, Vector2(1100, 390), "move_right")
-		_expect(room.player.position.x <= 1175.1, "the locked threshold blocks movement")
-		_expect(room.get_node("ApartmentDoor").player_in_range, "the door remains in reach")
-		_interact()
-		_finish_dialogue(room.hud)
-		_expect(not GameManager.door_unlocked, "the locked door stays shut")
-
-	var clues := ["Phone", "Photograph"] if resume else ["Photograph", "Phone"]
-	for clue in clues:
-		var point := Vector2(640, 500) if clue == "Phone" else Vector2(548, 448)
-		await _use_at(room, clue, point)
-	_expect(GameManager.door_unlocked, "both clue orders unlock the door")
-	_expect(Sound.effects.latch.playing, "solving the door plays the latch")
-	if resume:
+		_expect(Sound.effects.static.playing, "TV hiss")
+	else:
+		if route == "announcement":
+			await _at(room, "Mirror", Vector2(406, 248))
+			_interact()
+			_interact()
+			_expect(room.hud.dialogue_label.text == GameManager.t("P02.PRINT"), "silent still mode uses the handprint")
+			_finish_dialogue(room.hud)
+		await _use_at(room, "Photograph", Vector2(530, 449))
+	await _use_at(room, "Notebook", Vector2(633, 450))
+	_expect(GameManager.has_item("small_key") and not GameManager.is_exit_puzzle_complete(), "distinct keys")
+	await _use_at(room, "LockedDrawer", Vector2(296, 244))
+	_expect(GameManager.has_item("house_key") and GameManager.has_item("ticket"), "drawer grants both objects")
+	_expect(Sound.effects.buzz.playing, "the drawer triggers the phone")
+	await _use_at(room, "Phone", Vector2(650, 545))
+	_expect(GameManager.seen("P03.PHONE"), "first message read")
+	_action("phone")
+	_expect(room.hud.phone_active and room.hud.phone_message.text == GameManager.t("HUD.NO_MSG"), "cleared phone screen")
+	_action("back")
+	_action("journal")
+	_expect(room.hud.journal.visible and "P03.PHONE" in room.hud.journal.entries, "first message remains in the journal")
+	_action("journal")
+	if explore:
+		_expect(not GameManager.is_exit_puzzle_complete(), "missed photo is required")
+		await _use_at(room, "Photograph", Vector2(530, 449))
 		await _continue_from_menu()
 		room = get_tree().current_scene
-		_expect(room.scene_file_path == ROOM and GameManager.door_unlocked, "Continue restores the door")
-		_expect(room.player.can_move and not room.black_overlay.visible, "Continue skips the opening")
-
+		_expect(room.player.can_move and not room.black_overlay.visible, "continue skips opening")
+	_expect(GameManager.is_exit_puzzle_complete(), "all four items restore the door")
 	await _use_at(room, "ApartmentDoor", Vector2(1172, 390))
-	_expect(not room.player.can_move and room.black_overlay.visible, "door fade locks input")
-	_expect(Sound.effects.door.playing, "the door plays during the fade")
+	_expect(not room.player.can_move and Sound.effects.door.playing, "exit locks input during title")
 	_interact()
-	_expect(not GameManager.dialogue_active, "repeated interaction cannot restart the exit")
 	await get_tree().scene_changed
 	var city := get_tree().current_scene
-	_expect(city.scene_file_path == CITY, "door leads to the city")
-	_expect(Sound.place == Sound.Place.STREET and Sound.street_rain.playing, "street rain starts on arrival")
-	_expect(city.world_painter.stranger.scale == city.player.figure.scale, "both street figures share one scale")
-	_finish_dialogue(city.hud)
-	_expect(GameManager.objective == "Reach the bus stop.", "city starts with the bus stop")
-	if resume:
+	_expect(city.place == "hall" and GameManager.state.seen_events.count("P03.TITLE") == 1, "one title and seven-door hall")
+	if explore:
+		await _use_at(city, "Radio", Vector2(198, 413))
+		await _use_at(city, "Bags", Vector2(680, 410))
+		await _use_at(city, "Noticeboard", Vector2(891, 394))
+		_expect(GameManager.has_item("number"), "board provides number")
+	city = await _move_to(city, "Downstairs", Vector2(890, 464), "street")
+	if explore:
 		await _check_steps(city.player, "wet_0")
 		await _walk_into_wall(city.player, Vector2(50, 550), "move_up")
-		_expect(not Sound.window_rain.playing, "indoor rain stops after the crossfade")
-		_expect(is_equal_approx(city.player.position.y, 484.0), "the sidewalk stops at the painted facades")
-		await _use_at(city, "Payphone", Vector2(296, 511))
-		await _use_at(city, "ConvenienceStore", Vector2(483, 507))
-		await _use_at(city, "ClosedCafe", Vector2(1314, 527))
-		await _use_at(city, "StrayCat", Vector2(1060, 558))
-		_expect(city.hud.choice_active, "cat reaches the choice panel")
+		_expect(is_equal_approx(city.player.position.y, 484.0), "sidewalk collision")
+		_expect(not Sound.window_rain.playing and Sound.street_rain.playing, "outdoor rain replaces indoor rain")
+		await _use_at(city, "Car", Vector2(581, 650))
+		city = await _move_to(city, "ConvenienceStore", Vector2(485, 512), "market")
+		await _use_at(city, "Checkout", Vector2(662, 415))
+		_expect(GameManager.seen("I01.CALL"), "lost phone rings at the checkout")
+		await _use_at(city, "StrayCat", Vector2(364, 415))
+		city.hud._on_choice_one_pressed()
+		_finish_dialogue(city.hud)
+		_expect(not GameManager.seen("I01.FEED_CAT"), "food alone does not earn trust")
+		Input.action_press("move_right")
+		for frame in 51:
+			await get_tree().physics_frame
+		Input.action_release("move_right")
+		_finish_dialogue(city.hud)
+		_expect("cat_trust" in GameManager.state.world_flags, "stepping away builds trust")
+		await _use_at(city, "StrayCat", Vector2(219, 414))
+		city = await _move_to(city, "ShopExit", Vector2(900, 431), "street")
+	if route == "announcement":
+		await _use_at(city, "ParkGate", Vector2(1080, 535))
+	else:
+		await _use_at(city, "BusStop", Vector2(808, 525))
+	_expect(city.hud.choice_active, "both approaches meet the stranger")
+	if explore:
 		city.hud.choice_two.grab_focus()
 		city.hud.toggle_pause()
-		_expect(city.hud.get_node("PausePanel/ResumeButton").has_focus(), "pause navigation starts on Resume")
+		_expect(city.hud.get_node("PausePanel/ResumeButton").has_focus(), "pause focuses Resume")
 		var audio := city.hud.get_node("PausePanel/AudioButton") as Button
 		audio.pressed.emit()
-		var cancel := InputEventAction.new()
-		cancel.action = "pause"
-		cancel.pressed = true
-		get_viewport().push_input(cancel)
-		_expect(GameManager.paused and audio.has_focus(), "closing audio preserves pause and focus")
+		_action("pause")
+		_expect(GameManager.paused and audio.has_focus(), "closing audio preserves pause")
 		city.hud.toggle_pause()
-		_expect(city.hud.choice_two.has_focus(), "resume restores the selected choice")
-		_interact()
-		_finish_dialogue(city.hud)
-		await get_tree().process_frame
-		_expect(city.world_painter.cat_gone and not city.has_node("StrayCat"), "resolved cat leaves the street")
-		await _use_at(city, "MemoryFragment", Vector2(1190, 525))
-		await _meet_stranger(city)
+		_expect(city.hud.choice_two.has_focus(), "resume restores selected branch")
+	_interact()
+	_finish_dialogue(city.hud)
+	_expect(GameManager.state.choices.get("I02.WARN") == ("bus" if explore else "park"), "branch and warning persist")
+	city = await _move_to(city, "ParkGate", Vector2(1081, 534), "park")
+	await _use_at(city, "Swing", Vector2(803, 421))
+	_expect(not GameManager.reflection_unlocked, "swing requires meeting Mara")
+	await _use_at(city, "Mara", Vector2(356, 426))
+	_expect(city.hud.choice_active, "Mara offers optional help")
+	city.hud._on_choice_two_pressed()
+	if explore:
+		await _use_at(city, "Board", Vector2(475, 428))
+		await _use_at(city, "Cart", Vector2(124, 409))
+		await _use_at(city, "Beds", Vector2(630, 422))
+		await _use_at(city, "Tea", Vector2(245, 424))
+		await _use_at(city, "Tea", Vector2(245, 424))
+		_expect(GameManager.life_count() == 4 and city.get_node("Coffee").enabled, "four unique activities")
+		await _use_at(city, "Coffee", Vector2(555, 466))
 	else:
-		await _meet_stranger(city)
-		_expect(GameManager.objective.contains("park"), "stranger directs player to missing fragment")
-		await _use_at(city, "MemoryFragment", Vector2(1190, 525))
-	_expect(GameManager.memory_fragment_found and GameManager.reflection_unlocked, "fragment unlocks Reflection")
-	_expect(not GameManager.reflection_active and not city.hud.reflection_overlay.visible, "Reflection starts off")
-	_expect(GameManager.objective.contains("underpass"), "either route leads to the underpass")
-	if resume:
-		GameManager.set_objective("Look for the blue glimmer in the park.")
-		_expect(SaveSystem.save_game(), "save stale objective fixture")
+		_expect(GameManager.life_count() == 0, "optional actions are not gates")
+	await _at(city, "Swing", Vector2(805, 431))
+	_interact()
+	_expect(city.memory and not city.player.can_move and Sound.memory_active, "memory locks input and lowers rain")
+	if route == "answer":
+		_action("pause")
+		city.hud._on_save_pressed()
+		_expect(GameManager.paused and not GameManager.reflection_unlocked, "pause cannot complete the swing")
+		city.hud._on_main_menu_pressed()
+		await get_tree().scene_changed
+		get_tree().current_scene._on_continue_pressed()
+		await get_tree().scene_changed
+		city = get_tree().current_scene
+		_expect(city.place == "park" and city.player.can_move and not city.memory and not GameManager.reflection_unlocked, "mid-memory save resumes before the award")
+		await _at(city, "Swing", Vector2(805, 431))
+		_interact()
+		_action("skip_scene")
+	else:
+		_finish_dialogue(city.hud)
+	_expect(GameManager.reflection_unlocked and GameManager.t("J.START").contains("Elias") and city.player.can_move, "name and blue return together")
+	_expect(GameManager.objective == GameManager.t("I04.OBJECTIVE"), "café objective before returning to Mara")
+	_expect("park_call" in GameManager.state.memories and GameManager.state.ending_id.is_empty(), "memory is not an ending")
+	if explore:
+		_interact()
+		city.hud._on_choice_two_pressed()
+		_action("skip_scene")
+		await _use_at(city, "Mara", Vector2(356, 422))
+		_expect(GameManager.seen("I04.NAME"), "optional name return")
 		await _continue_from_menu()
 		city = get_tree().current_scene
-		_expect(GameManager.objective.contains("underpass"), "Continue repairs stale city objectives")
-	await _use_at(city, "UnderpassEcho", Vector2(1510, 540))
-	_expect(not GameManager.chapter_one_complete, "inactive Reflection cannot finish Chapter I")
-	if resume:
+		_expect(city.place == "park" and not city.memory and city.player.can_move, "restored at park checkpoint")
+	_expect(GameManager.state.memories.count("park_call") == 1 and GameManager.state.abilities.count("blue") == 1 and GameManager.state.seen_events.count("I04.SWING.FIRST") == 1, "swing is idempotent")
+	city = await _move_to(city, "ParkExit", Vector2(54, 468), "street")
+	await _use_at(city, "ClosedCafe", Vector2(1309, 518))
+	_expect(not GameManager.seen("I05.GLASS"), "blue focus required")
+	_blue(explore)
+	await _use_at(city, "Napkin", Vector2(1403, 517))
+	_expect(not GameManager.seen("I05.CAFE"), "phone before napkin")
+	await _use_at(city, "ClosedCafe", Vector2(1308, 515))
+	await _use_at(city, "Napkin", Vector2(1403, 517))
+	_expect("window_bird" in GameManager.state.memories, "café drawing stored")
+	if route != "announcement":
+		if route == "answer":
+			await get_tree().create_timer(7.8).timeout
+			_expect(city.rings == 1 and not GameManager.seen("I06.ARROW"), "walking to the booth does not spend the wait choice")
+		if explore:
+			await _at(city, "Payphone", Vector2(296, 523))
+			await get_tree().create_timer(4.9).timeout
+			_expect(GameManager.seen("I06.ARROW"), "third ring shows arrow")
+		await _use_at(city, "Payphone", Vector2(296, 523))
+	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
+	_expect(GameManager.state.choices.get("I06.CALL") == route, "phone route " + route)
+	_expect(GameManager.seen("I06.PASS1") and GameManager.seen("I01.CAR") == explore, "first crossing keeps car state")
+	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
+	_expect(city.rain.reverse and not city.get_node("ParkGate").enabled and not GameManager.reflection_active, "second crossing hides park and reverses rain")
+	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
+	_expect(not GameManager.seen("I06.STAIRS"), "side stairs require reflection")
+	_blue(not explore)
+	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
+	_expect(GameManager.seen("I06.STAIRS"), "side stairs revealed without a third crossing")
+	_expect(("pawprints" in GameManager.state.world_flags) == explore, "pawprints require following the cat")
+	city = await _move_to(city, "UnderpassEcho", Vector2(1518, 537), "school")
+	_finish_dialogue(city.hud)
+	_expect(GameManager.chapter_one_complete and GameManager.seen("I06.CHILD") and GameManager.state.ending_id == "", "school window ends Chapter I only")
+	await _continue_from_menu()
+	city = get_tree().current_scene
+	_expect(city.place == "school" and not city.hud.dialogue_active and not GameManager.reflection_active, "Continue restores school without replay")
+	city = await _move_to(city, "SchoolExit", Vector2(130, 430), "street")
+	_expect(city.get_node("ParkGate").enabled and not city.rain.reverse, "normal map restored")
+	city.hud._on_main_menu_pressed()
+	await get_tree().scene_changed
+
+func _blue(keyboard: bool) -> void:
+	if keyboard:
 		var key := InputEventKey.new()
 		key.physical_keycode = KEY_Q
 		key.keycode = KEY_Q
@@ -177,14 +290,34 @@ func _play_route(resume: bool) -> void:
 		button.button_index = JOY_BUTTON_X
 		button.pressed = true
 		get_viewport().push_input(button)
-	_expect(GameManager.reflection_active and city.hud.reflection_overlay.visible, "manual Reflection input works")
-	await _use_at(city, "UnderpassEcho", Vector2(1510, 540))
-	_expect(GameManager.chapter_one_complete, "active Reflection finishes Chapter I")
-	await _continue_from_menu()
-	_expect(GameManager.chapter_one_complete and GameManager.objective == "Chapter I complete.", "ending survives Continue")
-	_expect(not GameManager.reflection_active, "temporary Reflection mode is cleared on load")
-	get_tree().current_scene.hud._on_main_menu_pressed()
+	_expect(GameManager.reflection_active, "manual Reflection input")
+
+func _action(action: String) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	get_viewport().push_input(event)
+
+func _move_to(city: Node, id: String, point: Vector2, destination: String) -> Node:
+	await _at(city, id, point)
+	_interact()
 	await get_tree().scene_changed
+	var next := get_tree().current_scene
+	_expect(next.place == destination, "travel to " + destination)
+	return next
+
+func _at(location: Node, target: String, point: Vector2) -> void:
+	location.player.position = point
+	for frame in 3:
+		await get_tree().physics_frame
+	_expect(location.get_node(target).player_in_range, target + " is in range")
+	_expect(location.player._nearest() == location.get_node(target), target + " is the selected interaction")
+
+func _use_at(location: Node, target: String, point: Vector2) -> void:
+	await _at(location, target, point)
+	_interact()
+	_expect(GameManager.dialogue_active, target + " responds to interaction")
+	_finish_dialogue(location.hud)
 
 func _continue_from_menu() -> void:
 	get_tree().current_scene.hud.toggle_pause()
@@ -203,23 +336,6 @@ func _walk_into_wall(player: CharacterBody2D, start: Vector2, action: String) ->
 	Input.action_release(action)
 	player.velocity = Vector2.ZERO
 
-func _meet_stranger(city: Node) -> void:
-	await _use_at(city, "BusStop", Vector2(830, 525))
-	_expect(city.hud.choice_active, "stranger offers a choice")
-	city.hud._on_choice_one_pressed()
-	_finish_dialogue(city.hud)
-	_expect(GameManager.mysterious_person_met, "stranger encounter is recorded")
-
-func _use_at(location: Node, target: String, point: Vector2) -> void:
-	location.player.position = point
-	for frame in 3:
-		await get_tree().physics_frame
-	_expect(location.get_node(target).player_in_range, target + " is in range")
-	_expect(location.player._nearest() == location.get_node(target), target + " is the selected interaction")
-	_interact()
-	_expect(GameManager.dialogue_active, target + " responds to interaction")
-	_finish_dialogue(location.hud)
-
 func _interact() -> void:
 	var event := InputEventAction.new()
 	event.action = "interact"
@@ -227,7 +343,7 @@ func _interact() -> void:
 	get_viewport().push_input(event)
 
 func _finish_dialogue(hud: CanvasLayer) -> void:
-	for i in 16:
+	for i in 40:
 		if not hud.dialogue_active or hud.choice_active:
 			return
 		_interact()
@@ -236,7 +352,7 @@ func _finish_dialogue(hud: CanvasLayer) -> void:
 func _check_save_recovery() -> void:
 	_expect(SaveSystem.available_save_path().is_empty(), "no save on first launch")
 	_write_fixture('{"phone_read":true,"photograph_seen":true,"objective":"Old task"}')
-	_expect(SaveSystem.load_game() and GameManager.door_unlocked, "legacy clues restore the door")
+	_expect(SaveSystem.load_game() and GameManager.is_exit_puzzle_complete(), "legacy clues restore the door")
 	_expect(GameManager.current_scene_path == ROOM, "old saves default to the apartment")
 	_expect(SaveSystem.save_game(), "legacy save upgrades successfully")
 	GameManager.current_scene_path = CITY
@@ -254,7 +370,25 @@ func _check_save_recovery() -> void:
 			'{"phone_read":false,"photograph_seen":false,"objective":"","version":42}',
 			'{"phone_read":false,"photograph_seen":false,"objective":"","current_scene_path":"res://tests/progression_test.tscn"}']:
 		_write_fixture(invalid)
-		_expect(not SaveSystem.load_game() and GameManager.door_unlocked, "invalid save rejected without modifying state")
+		_expect(not SaveSystem.load_game() and GameManager.is_exit_puzzle_complete(), "invalid save rejected without modifying state")
+
+func _check_story_migration() -> void:
+	_clear_test_files()
+	var legacy := {"version": 1, "current_scene_path": CITY, "objective": "Chapter I complete."}
+	for flag in SaveSystem.FLAGS:
+		legacy[flag] = not flag.begins_with("stray")
+	_write_fixture(JSON.stringify(legacy))
+	_expect(SaveSystem.load_game(), "v1 city migration")
+	_expect(GameManager.chapter_one_complete and GameManager.state.checkpoint_id == "school", "v1 completion preserves progress")
+	_expect(GameManager.life_count() == 0 and not GameManager.reflection_active, "migration fabricates no optional help")
+	_expect(FileAccess.get_file_as_string(test_path + ".v1.bak") == JSON.stringify(legacy), "original save remains byte-for-byte intact")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(test_path))
+	_expect(data.save_version == 2 and not data.has("objective"), "save stores IDs instead of rendered text")
+	data.seen_events = ["P01.WAKE", "P03.BOOK", "P03.BOOK", "I04.SWING.FIRST", "I06.SCHOOL"]
+	data.erase("inventory")
+	_write_fixture(JSON.stringify(data))
+	_expect(SaveSystem.load_game() and GameManager.state.checkpoint_id == "room", "impossible school checkpoint rolls back")
+	_expect(GameManager.state.inventory == ["small_key"] and not GameManager.reflection_unlocked, "replay reconstructs one key and drops illegal awards")
 
 func _write_fixture(value: String) -> void:
 	var file := FileAccess.open(test_path, FileAccess.WRITE)
@@ -262,7 +396,7 @@ func _write_fixture(value: String) -> void:
 	file.close()
 
 func _clear_test_files() -> void:
-	for suffix in ["", ".bak", ".tmp", ".cfg"]:
+	for suffix in ["", ".bak", ".tmp", ".cfg", ".v1.bak"]:
 		if FileAccess.file_exists(test_path + suffix):
 			DirAccess.remove_absolute(test_path + suffix)
 
