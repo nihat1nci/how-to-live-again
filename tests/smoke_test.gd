@@ -17,5 +17,4 @@ func _validate_scene(scene_path: String) -> void:
 	if instance == null:
 		failures.append("Could not instantiate " + scene_path)
 		return
-	root.add_child(instance)
-	instance.queue_free()
+	instance.free()

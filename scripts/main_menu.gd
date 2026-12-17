@@ -11,7 +11,7 @@ func _on_new_game_pressed() -> void:
 
 func _on_continue_pressed() -> void:
 	if SaveSystem.load_game():
-		GameManager.change_scene("res://scenes/apartment.tscn")
+		GameManager.change_scene(GameManager.current_scene_path)
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
