@@ -11,8 +11,8 @@ config_version=5
 [application]
 
 config/name="HOW TO LIVE AGAIN"
-config/version="0.0.2"
 config/description="A psychological narrative adventure."
+config/version="0.0.3"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
@@ -29,10 +29,8 @@ window/size/viewport_width=960
 window/size/viewport_height=540
 window/size/window_width_override=1280
 window/size/window_height_override=720
-window/size/mode=0
-window/size/resizable=true
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 
 [input]
 
@@ -272,6 +270,7 @@ reflect={
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.015, 0.025, 0.045, 1)
 renderer/rendering_method="gl_compatibility"
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true

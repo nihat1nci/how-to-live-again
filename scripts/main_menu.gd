@@ -1,13 +1,69 @@
 extends Control
 
-@onready var continue_button: Button = $CenterContainer/Panel/VBox/ContinueButton
+const UI := preload("res://scripts/night_ui.gd")
+const Rain := preload("res://scripts/rain.gd")
+const ART := preload("res://assets/art/menu.png")
+@onready var continue_button: Button = $Options/ContinueButton
 
 func _ready() -> void:
 	var checkpoint := SaveSystem.available_save_path()
 	continue_button.disabled = checkpoint.is_empty()
 	if checkpoint.ends_with(".bak"):
 		continue_button.text = "Continue from backup"
-	$CenterContainer/Panel/VBox/NewGameButton.grab_focus()
+	var rain := Rain.new()
+	rain.extent = size
+	rain.on_title = true
+	add_child(rain)
+	var title := PackedStringArray(["Georgia", "Constantia", "DejaVu Serif"])
+	_label("HOW TO LIVE", Vector2(75, 122), UI.font(title, 4), 41, UI.PAPER)
+	_label("AGAIN", Vector2(71, 159), UI.font(title, 7), 81, UI.AMBER)
+	var mono := UI.font(["Consolas", "DejaVu Sans Mono"], 2)
+	_label("03:17", Vector2(99, 91), mono, 13, UI.MUTED)
+	_label("v" + str(ProjectSettings.get_setting("application/config/version")), Vector2(76, 492), mono, 10, UI.MUTED)
+	var face := UI.font(["Segoe UI", "DejaVu Sans"], 1, 500)
+	for option: Button in $Options.get_children():
+		option.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		option.custom_minimum_size.y = 37
+		option.mouse_default_cursor_shape = Control.CURSOR_ARROW if option.disabled else Control.CURSOR_POINTING_HAND
+		option.add_theme_font_override("font", face)
+		option.add_theme_font_size_override("font_size", 19)
+		option.add_theme_color_override("font_color", UI.PAPER)
+		option.add_theme_color_override("font_disabled_color", Color("#758698"))
+		for state in ["hover", "focus", "pressed", "hover_pressed"]:
+			option.add_theme_color_override("font_" + state + "_color", UI.AMBER)
+		for state in ["normal", "focus", "hover", "pressed", "disabled", "hover_pressed"]:
+			option.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		if not option.disabled:
+			option.mouse_entered.connect(option.grab_focus)
+			option.focus_entered.connect(queue_redraw)
+	$Options.sort_children.connect(queue_redraw)
+	if continue_button.disabled:
+		$Options/NewGameButton.grab_focus()
+	else:
+		continue_button.grab_focus()
+
+func _label(value: String, point: Vector2, face: Font, font_size: int, tint: Color) -> void:
+	var label := Label.new()
+	label.text = value
+	label.position = point
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", face)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", tint)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	label.add_theme_constant_override("shadow_offset_y", 2)
+	add_child(label)
+
+func _draw() -> void:
+	draw_texture_rect(ART, Rect2(Vector2.ZERO, size), false)
+	draw_line(Vector2(78, 99), Vector2(90, 99), UI.MUTED)
+	draw_line(Vector2(157, 99), Vector2(220, 99), Color(UI.MUTED, 0.56))
+	for option: Button in $Options.get_children():
+		if option.has_focus():
+			var p := Vector2(84, option.global_position.y + option.size.y * 0.5)
+			var diamond := PackedVector2Array([p + Vector2.UP * 5, p + Vector2.RIGHT * 5, p + Vector2.DOWN * 5, p + Vector2.LEFT * 5])
+			draw_colored_polygon(diamond, UI.AMBER)
+			draw_line(p + Vector2.LEFT * 10, p + Vector2.LEFT * 33, Color(UI.AMBER, 0.55))
 
 func _on_new_game_pressed() -> void:
 	GameManager.reset_milestone_state()

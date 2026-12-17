@@ -1,70 +1,6 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue"]
-bg_color = Color(0.035, 0.043, 0.063, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.31, 0.39, 0.48, 0.82)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.38)
-shadow_size = 12
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause"]
-bg_color = Color(0.055, 0.067, 0.09, 0.97)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.36, 0.44, 0.53, 0.9)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice"]
-bg_color = Color(0.055, 0.067, 0.09, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.42, 0.58, 0.7, 0.95)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_phone"]
-bg_color = Color(0.055, 0.075, 0.105, 0.97)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.4, 0.61, 0.69, 0.92)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_right = 7
-corner_radius_bottom_left = 7
-shadow_color = Color(0, 0, 0, 0.48)
-shadow_size = 12
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_objective"]
-bg_color = Color(0.035, 0.047, 0.071, 0.88)
-border_width_left = 3
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.48, 0.54, 0.63, 0.76)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
 
 [node name="HUD" type="CanvasLayer"]
 layer = 30
@@ -81,47 +17,58 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.25, 0.53, 0.78, 0.13)
 
+[node name="ModeLabel" type="Label" parent="ReflectionOverlay"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -162.0
+offset_right = -18.0
+offset_top = 16.0
+offset_bottom = 44.0
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+text = "REFLECTION"
+
 [node name="ObjectivePanel" type="Panel" parent="."]
-custom_minimum_size = Vector2(390, 76)
-theme_override_styles/panel = SubResource("StyleBoxFlat_objective")
+custom_minimum_size = Vector2(290, 68)
 offset_left = 18.0
 offset_top = 16.0
-offset_right = 408.0
-offset_bottom = 92.0
+offset_right = 308.0
+offset_bottom = 84.0
 mouse_filter = 2
 
 [node name="ObjectiveTitle" type="Label" parent="ObjectivePanel"]
 mouse_filter = 2
 offset_left = 16.0
-offset_top = 10.0
-offset_right = 374.0
-offset_bottom = 26.0
+offset_top = 6.0
+offset_right = 276.0
+offset_bottom = 22.0
 theme_override_colors/font_color = Color(0.75, 0.65, 0.49, 1)
 theme_override_font_sizes/font_size = 9
-text = "CURRENT OBJECTIVE"
+text = "OBJECTIVE"
 
 [node name="ObjectiveLabel" type="Label" parent="ObjectivePanel"]
 mouse_filter = 2
 offset_left = 16.0
-offset_top = 30.0
-offset_right = 374.0
-offset_bottom = 66.0
+offset_top = 23.0
+offset_right = 276.0
+offset_bottom = 63.0
 theme_override_colors/font_color = Color(0.88, 0.9, 0.92, 1)
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
 
 [node name="DialoguePanel" type="Panel" parent="."]
 custom_minimum_size = Vector2(760, 116)
-theme_override_styles/panel = SubResource("StyleBoxFlat_dialogue")
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -380.0
-offset_top = -154.0
+offset_top = -138.0
 offset_right = 380.0
-offset_bottom = -38.0
+offset_bottom = -22.0
 grow_horizontal = 2
 grow_vertical = 0
 pivot_offset = Vector2(380, 58)
@@ -158,23 +105,22 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.57, 0.69, 0.77, 1)
 theme_override_font_sizes/font_size = 9
-text = "E / ENTER  CONTINUE"
+text = "E  /  ENTER    ›"
 horizontal_alignment = 2
 vertical_alignment = 1
 visible = false
 
 [node name="PhonePanel" type="Panel" parent="."]
-custom_minimum_size = Vector2(340, 220)
-theme_override_styles/panel = SubResource("StyleBoxFlat_phone")
+custom_minimum_size = Vector2(310, 304)
 anchors_preset = 1
 anchor_left = 1.0
 anchor_top = 0.0
 anchor_right = 1.0
 anchor_bottom = 0.0
-offset_left = -366.0
-offset_top = 66.0
+offset_left = -334.0
+offset_top = 83.0
 offset_right = -24.0
-offset_bottom = 286.0
+offset_bottom = 387.0
 grow_horizontal = 0
 grow_vertical = 0
 
@@ -182,18 +128,34 @@ grow_vertical = 0
 mouse_filter = 2
 offset_left = 20.0
 offset_top = 16.0
-offset_right = 322.0
+offset_right = 290.0
 offset_bottom = 38.0
 theme_override_colors/font_color = Color(0.63, 0.82, 0.87, 1)
 theme_override_font_sizes/font_size = 10
 text = "INCOMING MESSAGE  /  UNKNOWN"
 
+[node name="Separator" type="ColorRect" parent="PhonePanel"]
+mouse_filter = 2
+offset_left = 20.0
+offset_top = 52.0
+offset_right = 290.0
+offset_bottom = 53.0
+color = Color(0.4, 0.69, 0.78, 0.34)
+
+[node name="Handle" type="ColorRect" parent="PhonePanel"]
+mouse_filter = 2
+offset_left = 125.0
+offset_top = 289.0
+offset_right = 185.0
+offset_bottom = 291.0
+color = Color(0.5, 0.68, 0.78, 0.5)
+
 [node name="PhoneMessage" type="Label" parent="PhonePanel"]
 mouse_filter = 2
 offset_left = 20.0
-offset_top = 54.0
-offset_right = 322.0
-offset_bottom = 162.0
+offset_top = 65.0
+offset_right = 290.0
+offset_bottom = 254.0
 theme_override_colors/font_color = Color(0.9, 0.93, 0.94, 1)
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
@@ -207,93 +169,28 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -244.0
-offset_top = -36.0
+offset_top = -40.0
 offset_right = -20.0
 offset_bottom = -14.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.59, 0.75, 0.8, 1)
 theme_override_font_sizes/font_size = 9
-text = "ENTER / CLICK TO CONTINUE"
+text = "ENTER  /  CLICK    ›"
 horizontal_alignment = 2
 visible = false
 
-[node name="PausePanel" type="Panel" parent="."]
-custom_minimum_size = Vector2(420, 330)
-theme_override_styles/panel = SubResource("StyleBoxFlat_pause")
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -210.0
-offset_top = -165.0
-offset_right = 210.0
-offset_bottom = 165.0
-grow_horizontal = 2
-grow_vertical = 2
-pivot_offset = Vector2(210, 165)
-
-[node name="PauseTitle" type="Label" parent="PausePanel"]
-offset_left = 20.0
-offset_top = 10.0
-offset_right = 400.0
-offset_bottom = 42.0
-text = "PAUSED"
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-
-[node name="ResumeButton" type="Button" parent="PausePanel"]
-offset_left = 70.0
-offset_top = 55.0
-offset_right = 350.0
-offset_bottom = 95.0
-text = "Resume"
-theme_override_font_sizes/font_size = 13
-
-[node name="WindowModeButton" type="Button" parent="PausePanel"]
-offset_left = 70.0
-offset_top = 101.0
-offset_right = 350.0
-offset_bottom = 141.0
-theme_override_font_sizes/font_size = 11
-
-[node name="MinimizeButton" type="Button" parent="PausePanel"]
-offset_left = 70.0
-offset_top = 147.0
-offset_right = 350.0
-offset_bottom = 187.0
-text = "Minimize Window"
-theme_override_font_sizes/font_size = 11
-
-[node name="SaveButton" type="Button" parent="PausePanel"]
-offset_left = 70.0
-offset_top = 193.0
-offset_right = 350.0
-offset_bottom = 233.0
-text = "Save"
-theme_override_font_sizes/font_size = 13
-
-[node name="MainMenuButton" type="Button" parent="PausePanel"]
-offset_left = 70.0
-offset_top = 239.0
-offset_right = 350.0
-offset_bottom = 279.0
-text = "Return to Main Menu"
-theme_override_font_sizes/font_size = 12
-
 [node name="ChoicePanel" type="Panel" parent="."]
 custom_minimum_size = Vector2(600, 116)
-theme_override_styles/panel = SubResource("StyleBoxFlat_choice")
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -300.0
-offset_top = 0.0
+offset_top = -112.0
 offset_right = 300.0
-offset_bottom = 116.0
+offset_bottom = 4.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -314,7 +211,7 @@ offset_right = 576.0
 offset_bottom = 52.0
 theme_override_colors/font_color = Color(0.55, 0.65, 0.72, 1)
 theme_override_font_sizes/font_size = 8
-text = "LEFT / RIGHT TO SELECT   -   E TO CONFIRM"
+text = "←  /  →    SELECT       E    CONFIRM"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -333,6 +230,76 @@ offset_right = 576.0
 offset_bottom = 100.0
 theme_override_font_sizes/font_size = 11
 focus_neighbor_left = NodePath("../ChoiceOne")
+
+[node name="PauseShade" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.01, 0.03, 0.07, 0.65)
+
+[node name="PausePanel" type="Panel" parent="."]
+custom_minimum_size = Vector2(420, 330)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -165.0
+offset_right = 210.0
+offset_bottom = 177.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(210, 165)
+
+[node name="PauseTitle" type="Label" parent="PausePanel"]
+offset_left = 20.0
+offset_top = 16.0
+offset_right = 400.0
+offset_bottom = 52.0
+text = "PAUSED"
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="PausePanel"]
+offset_left = 70.0
+offset_top = 67.0
+offset_right = 350.0
+offset_bottom = 107.0
+text = "Resume"
+theme_override_font_sizes/font_size = 13
+
+[node name="WindowModeButton" type="Button" parent="PausePanel"]
+offset_left = 70.0
+offset_top = 113.0
+offset_right = 350.0
+offset_bottom = 153.0
+theme_override_font_sizes/font_size = 11
+
+[node name="MinimizeButton" type="Button" parent="PausePanel"]
+offset_left = 70.0
+offset_top = 159.0
+offset_right = 350.0
+offset_bottom = 199.0
+text = "Minimize Window"
+theme_override_font_sizes/font_size = 11
+
+[node name="SaveButton" type="Button" parent="PausePanel"]
+offset_left = 70.0
+offset_top = 205.0
+offset_right = 350.0
+offset_bottom = 245.0
+text = "Save"
+theme_override_font_sizes/font_size = 13
+
+[node name="MainMenuButton" type="Button" parent="PausePanel"]
+offset_left = 70.0
+offset_top = 251.0
+offset_right = 350.0
+offset_bottom = 291.0
+text = "Return to Main Menu"
+theme_override_font_sizes/font_size = 12
 
 [connection signal="pressed" from="PausePanel/ResumeButton" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="PausePanel/WindowModeButton" to="." method="_on_window_mode_pressed"]

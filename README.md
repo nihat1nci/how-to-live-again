@@ -23,11 +23,11 @@ Open `project.godot` in Godot, wait for the first import and press F5 to start a
 
 ## Current milestone
 
-`v0.0.2` fixes the apartment exit after Continue and closes gaps at the door and the northern street boundary. Players can find the blue fragment before or after meeting the stranger. Activate Reflection manually before inspecting the underpass.
+`v0.0.3` brings a new title screen, apartment and rainy street to the existing prologue and Chapter I. Follow the glints on the phone and photograph. After collecting the blue fragment, activate Reflection to reveal a trail of footprints leading to the underpass.
 
 Continue supports earlier apartment and city saves. If the latest checkpoint is damaged, the menu offers **Continue from backup** when a valid previous checkpoint exists. See [save behavior](docs/PROJECT_ARCHITECTURE.md#save-behavior).
 
-The apartment and Chapter I use procedural pixel art. Final production sprite sheets and audio are still planned.
+The [art notes](docs/ART.md) describe the generated background paintings and the characters, lighting and weather rendered in Godot. Audio is still planned.
 
 ## Validate
 
@@ -41,4 +41,4 @@ $godot = ".\.tools\Godot_v4.8-stable_win64_console.exe"
 & $godot --headless --path . --fixed-fps 60 res://tests/progression_test.tscn
 ```
 
-The progression test uses a separate temporary save. It exercises both clue orders, scene changes, collision boundaries, manual Reflection input, chapter completion and recovery from damaged saves.
+The progression test uses a separate temporary save. It checks interaction targets, both clue orders, scene changes, collision boundaries, pause and choice focus, manual Reflection input, chapter completion and recovery from damaged saves.

@@ -37,6 +37,13 @@ func _play_route(resume: bool) -> void:
 	_expect(room.player.can_move and not room.black_overlay.visible, "opening fade releases input")
 
 	if resume:
+		await _use_at(room, "FrozenClock", Vector2(464, 196))
+		await _use_at(room, "LockedDrawer", Vector2(296, 244))
+		await _use_at(room, "Window", Vector2(690, 198))
+		await _use_at(room, "Television", Vector2(786, 274))
+		await _use_at(room, "Refrigerator", Vector2(1155, 260))
+		await _use_at(room, "Mirror", Vector2(1106, 506))
+		await _use_at(room, "Notebook", Vector2(629, 455))
 		await _walk_into_wall(room.player, Vector2(1100, 390), "move_right")
 		_expect(room.player.position.x <= 1175.1, "the locked threshold blocks movement")
 		_expect(room.get_node("ApartmentDoor").player_in_range, "the door remains in reach")
@@ -65,8 +72,22 @@ func _play_route(resume: bool) -> void:
 	_finish_dialogue(city.hud)
 	_expect(GameManager.objective == "Reach the bus stop.", "city starts with the bus stop")
 	if resume:
-		await _walk_into_wall(city.player, Vector2(50, 75), "move_up")
-		_expect(city.player.position.y >= 11.9, "the city has a northern boundary")
+		await _walk_into_wall(city.player, Vector2(50, 550), "move_up")
+		_expect(is_equal_approx(city.player.position.y, 484.0), "the sidewalk stops at the painted facades")
+		await _use_at(city, "Payphone", Vector2(296, 511))
+		await _use_at(city, "ConvenienceStore", Vector2(483, 507))
+		await _use_at(city, "ClosedCafe", Vector2(1314, 527))
+		await _use_at(city, "StrayCat", Vector2(1060, 558))
+		_expect(city.hud.choice_active, "cat reaches the choice panel")
+		city.hud.choice_two.grab_focus()
+		city.hud.toggle_pause()
+		_expect(city.hud.get_node("PausePanel/ResumeButton").has_focus(), "pause navigation starts on Resume")
+		city.hud.toggle_pause()
+		_expect(city.hud.choice_two.has_focus(), "resume restores the selected choice")
+		_interact()
+		_finish_dialogue(city.hud)
+		await get_tree().process_frame
+		_expect(city.world_painter.cat_gone and not city.has_node("StrayCat"), "resolved cat leaves the street")
 		await _use_at(city, "MemoryFragment", Vector2(1190, 525))
 		await _meet_stranger(city)
 	else:
@@ -133,6 +154,7 @@ func _use_at(location: Node, target: String, point: Vector2) -> void:
 	for frame in 3:
 		await get_tree().physics_frame
 	_expect(location.get_node(target).player_in_range, target + " is in range")
+	_expect(location.player._nearest() == location.get_node(target), target + " is the selected interaction")
 	_interact()
 	_expect(GameManager.dialogue_active, target + " responds to interaction")
 	_finish_dialogue(location.hud)

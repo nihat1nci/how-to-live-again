@@ -2,15 +2,17 @@
 
 ## Milestone
 
-`v0.0.2 - The Awakening`
+`v0.0.3 - Visual Overhaul`
 
-## Verified in Godot 4.8 headless tests for v0.0.2
+## Verified in Godot 4.8 headless tests for v0.0.3
 
 - New and resumed games can leave the apartment after finding both clues in either order.
 - The apartment doorway and the northern edge of the street block movement outside the map.
 - The city restores the correct objective after out-of-order exploration and stale saves.
 - Reflection requires a manual input. Simulated keyboard and controller events both complete the underpass sequence.
 - Legacy saves, backup recovery and invalid data handling are covered by `tests/progression_test.tscn`.
+- The updated interaction zones select the intended objects from the tested positions.
+- Pausing during a choice gives focus to Resume and restores the selected answer after unpausing.
 
 ## Implemented features
 
@@ -19,7 +21,7 @@
 - New game and continue entry paths
 - Character movement and pixel-oriented collision setup
 - Reusable interaction nodes
-- Apartment location placeholder composition
+- Apartment with animated TV static, phone, window rain and the frozen digital clock
 - Opening dialogue sequence
 - Frozen clock, television, photograph, phone, and mirror interactions
 - Phone and photograph exit-puzzle state
@@ -29,9 +31,9 @@
 - Versioned JSON saves with a previous checkpoint
 - Headless scene loading validation
 - Internal 960x540 pixel-art render viewport
-- Procedural original apartment pixel-art environment layer
-- Procedural original exterior pixel-art environment layer
-- Animated 32x48-style procedural protagonist sprite
+- Three illustrated backgrounds with Godot lighting and rain
+- A hand-authored pixel character with directional walking, idle and interaction animation
+- Reflected footprints, an illuminated stairwell and a persistent chapter-ending light change
 - Resizable 1280x720 default window with F11 fullscreen toggle
 - Typewriter dialogue, compact readable text, pause controls, and a two-option choice panel
 - Expanded apartment prologue with optional environmental clues and a one-time phone/photo door puzzle
@@ -40,7 +42,7 @@
 
 ## Requires local verification
 
-- Full visual/art acceptance pass on the user's display
+- Visual acceptance on additional displays and aspect ratios
 - Controller input hardware
 - Audio playback (no final licensed audio is included)
 - Windows executable export

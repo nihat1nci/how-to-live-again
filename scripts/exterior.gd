@@ -5,7 +5,7 @@ const HUDScene := preload("res://scenes/hud.tscn")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const PixelExteriorPainterScript := preload("res://scripts/pixel_exterior_painter.gd")
 
-var rain_drops: Array[ColorRect] = []
+const Rain := preload("res://scripts/rain.gd")
 var player: CharacterBody2D
 var hud: CanvasLayer
 var world_painter: Node2D
@@ -16,8 +16,8 @@ func _ready() -> void:
 	GameManager.dialogue_active = false
 	get_tree().paused = false
 	_setup_world()
-	_setup_interactions()
 	_setup_player()
+	_setup_interactions()
 	_setup_hud()
 	_update_city_objective()
 
@@ -43,7 +43,6 @@ func _update_city_objective() -> void:
 
 func _setup_world() -> void:
 	world_painter = PixelExteriorPainterScript.new()
-	world_painter.scale = Vector2(2.0, 2.0)
 	world_painter.z_index = -10
 	add_child(world_painter)
 	if GameManager.mysterious_person_met:
@@ -51,31 +50,20 @@ func _setup_world() -> void:
 	if GameManager.stray_interaction_resolved:
 		world_painter.hide_cat()
 
-	for index in range(9):
-		var height := 220.0 + float(index % 3) * 45.0
-		_create_collision_box(
-			"BuildingBlocker" + str(index),
-			Vector2(180 + index * 170, 240),
-			Vector2(140, height)
-		)
-	_create_collision_box("StreetBoundaryTop", Vector2(800, -20), Vector2(1600, 40))
+	# The painted facades end at the back edge of the sidewalk.
+	_create_collision_box("Buildings", Vector2(800, 230), Vector2(1600, 484))
 	_create_collision_box("StreetBoundaryBottom", Vector2(800, 700), Vector2(1600, 40))
 	_create_collision_box("StreetBoundaryLeft", Vector2(-24, 360), Vector2(48, 720))
 	_create_collision_box("StreetBoundaryRight", Vector2(1624, 360), Vector2(48, 720))
-
-	for index in range(110):
-		var rain := ColorRect.new()
-		rain.size = Vector2(1.5, 14)
-		rain.position = Vector2(randf_range(0.0, 1600.0), randf_range(0.0, 720.0))
-		rain.color = Color(0.55, 0.68, 0.78, randf_range(0.22, 0.5))
-		rain.z_index = 5
-		rain_drops.append(rain)
-		add_child(rain)
+	var rain := Rain.new()
+	rain.z_index = 25
+	add_child(rain)
 
 func _setup_player() -> void:
 	player = PlayerScene.instantiate()
 	player.position = Vector2(100, 550)
 	player.can_move = true
+	player.figure.wet_street = true
 	add_child(player)
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, -190)
@@ -94,14 +82,14 @@ func _setup_hud() -> void:
 	hud.choice_selected.connect(_on_choice_selected)
 
 func _setup_interactions() -> void:
-	_create_interactable("Payphone", Vector2(300, 540), Vector2(82, 100), "Answer the ringing phone", _inspect_payphone)
-	_create_interactable("ConvenienceStore", Vector2(550, 470), Vector2(142, 82), "Look inside the convenience store", _inspect_store)
-	_create_interactable("BusStop", Vector2(830, 525), Vector2(134, 110), "Speak to the person at the bus stop", _inspect_stranger)
+	_create_interactable("Payphone", Vector2(296, 466), Vector2(87, 186), "Answer the ringing phone", _inspect_payphone)
+	_create_interactable("ConvenienceStore", Vector2(486, 452), Vector2(194, 166), "Look inside the convenience store", _inspect_store)
+	_create_interactable("BusStop", Vector2(807, 481), Vector2(172, 179), "Inspect the empty bus stop" if GameManager.mysterious_person_met else "Speak to the stranger", _inspect_stranger)
 	if not GameManager.stray_interaction_resolved:
-		_create_interactable("StrayCat", Vector2(1060, 560), Vector2(82, 64), "Approach the stray cat", _meet_cat)
-	_create_interactable("MemoryFragment", Vector2(1190, 525), Vector2(90, 72), "Pick up the blue fragment", _find_memory_fragment)
-	_create_interactable("ClosedCafe", Vector2(1380, 500), Vector2(140, 96), "Read the note on the cafe door", _inspect_cafe)
-	_create_interactable("UnderpassEcho", Vector2(1510, 540), Vector2(100, 110), "Look into the underpass", _inspect_underpass)
+		_create_interactable("StrayCat", Vector2(1060, 545), Vector2(82, 76), "Approach the stray cat", _meet_cat)
+	_create_interactable("MemoryFragment", Vector2(1190, 525), Vector2(90, 72), "Inspect the memory trace" if GameManager.memory_fragment_found else "Pick up the blue fragment", _find_memory_fragment)
+	_create_interactable("ClosedCafe", Vector2(1314, 459), Vector2(152, 175), "Read the note on the cafe door", _inspect_cafe)
+	_create_interactable("UnderpassEcho", Vector2(1525, 481), Vector2(124, 195), "Look into the underpass", _inspect_underpass)
 
 func _create_interactable(interaction_name: String, position: Vector2, size: Vector2, prompt: String, callback: Callable) -> void:
 	var interaction: Area2D = InteractableScript.new()
@@ -115,6 +103,7 @@ func _create_interactable(interaction_name: String, position: Vector2, size: Vec
 	rectangle.size = size
 	shape.shape = rectangle
 	interaction.add_child(shape)
+	interaction.interacted.connect(player.play_interaction_animation)
 	interaction.interacted.connect(callback)
 	add_child(interaction)
 
@@ -129,14 +118,6 @@ func _create_collision_box(box_name: String, position: Vector2, size: Vector2) -
 	shape.shape = rectangle
 	body.add_child(shape)
 	add_child(body)
-
-func _process(delta: float) -> void:
-	for rain in rain_drops:
-		rain.position.y += 230.0 * delta
-		rain.position.x -= 42.0 * delta
-		if rain.position.y > 720:
-			rain.position.y = -20
-			rain.position.x = randf_range(0.0, 1600.0)
 
 func _inspect_payphone() -> void:
 	hud.show_dialogue([
@@ -234,6 +215,7 @@ func _on_choice_selected(choice_index: int) -> void:
 		])
 
 func _hide_stranger() -> void:
+	$BusStop.prompt_text = "Inspect the empty bus stop"
 	world_painter.hide_stranger()
 
 func _hide_cat() -> void:
@@ -247,6 +229,7 @@ func _find_memory_fragment() -> void:
 		hud.show_dialogue(["The blue light is quiet now.", "Use Q or the left face button to toggle Reflection."])
 		return
 	GameManager.memory_fragment_found = true
+	$MemoryFragment.prompt_text = "Inspect the memory trace"
 	GameManager.reflection_unlocked = true
 	_update_city_objective()
 	SaveSystem.save_game()

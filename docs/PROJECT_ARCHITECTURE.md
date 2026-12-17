@@ -6,7 +6,7 @@
 - Language: GDScript
 - Target: Windows PC
 - Window: 1280 x 720 by default, resizable
-- Render viewport: 960 x 540, scaled with nearest-neighbor filtering
+- Design viewport: 960 x 540, fixed 16:9 composition with canvas item scaling
 
 ## Core directories
 
@@ -14,7 +14,7 @@
 - `scripts/`: GDScript gameplay systems
 - `tests/`: headless scene and gameplay flow checks
 - `resources/`: future localization, themes, and data resources
-- `assets/`: artwork, audio, and fonts
+- `assets/art/`: scene backgrounds and import settings
 - `docs/`: production documentation
 - `build/`: local export output
 
@@ -27,6 +27,9 @@
 - `interactable.gd`: reusable Area2D interaction node
 - `apartment.gd`: opening sequence and exit puzzle
 - `exterior.gd`: Chapter I exploration and narrative beats
+- `figure.gd`: directional character drawing, walk cycles and idle motion
+- `atmosphere.gd` and `rain.gd`: shared light, glint and weather effects
+- `night_ui.gd`: shared colors, system fonts and control styles
 
 ## State model
 

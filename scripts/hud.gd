@@ -4,6 +4,7 @@ signal dialogue_finished
 signal choice_selected(choice_index: int)
 
 const TYPEWRITER_SPEED := 34.0
+const UI := preload("res://scripts/night_ui.gd")
 
 @onready var objective_label: Label = $ObjectivePanel/ObjectiveLabel
 @onready var objective_panel: Panel = $ObjectivePanel
@@ -27,8 +28,10 @@ var dialogue_active: bool = false
 var choice_active: bool = false
 var phone_active: bool = false
 var typewriter_progress: float = 0.0
+var previous_focus: Control
 
 func _ready() -> void:
+	_apply_theme()
 	dialogue_panel.visible = false
 	pause_panel.visible = false
 	choice_panel.visible = false
@@ -41,8 +44,41 @@ func _ready() -> void:
 	GameManager.objective_changed.connect(_on_objective_changed)
 	_on_objective_changed(GameManager.objective)
 
+func _apply_theme() -> void:
+	var prose := UI.font(["Segoe UI", "DejaVu Sans"], 0, 500)
+	var book := UI.font(["Georgia", "Constantia", "DejaVu Serif"])
+	var small := UI.font(["Consolas", "DejaVu Sans Mono"], 1)
+	var blue := Color("#9bdffe")
+	for panel: Panel in [objective_panel, dialogue_panel, pause_panel, choice_panel]:
+		panel.add_theme_stylebox_override("panel", UI.panel(Color("#07121ef2"), UI.AMBER))
+	for label: Label in [$ObjectivePanel/ObjectiveTitle, continue_label, phone_continue, phone_title, $ChoicePanel/ChoiceHint, $ReflectionOverlay/ModeLabel]:
+		label.add_theme_font_override("font", small)
+		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_color_override("font_color", UI.MUTED)
+	$ObjectivePanel/ObjectiveTitle.add_theme_color_override("font_color", UI.AMBER)
+	$ReflectionOverlay/ModeLabel.add_theme_color_override("font_color", blue)
+	$ReflectionOverlay/ModeLabel.add_theme_stylebox_override("normal", UI.panel(UI.INK, blue))
+	var phone_box := UI.panel(Color("#0b1a29fa"), Color("#528298"))
+	phone_box.set_corner_radius_all(15)
+	phone_box.set_border_width_all(2)
+	phone_panel.add_theme_stylebox_override("panel", phone_box)
+	phone_title.add_theme_color_override("font_color", blue)
+	phone_message.add_theme_font_override("font", prose)
+	phone_message.add_theme_font_size_override("font_size", 15)
+	objective_label.add_theme_font_override("font", prose)
+	objective_label.add_theme_font_size_override("font_size", 14)
+	for label: Label in [dialogue_label, choice_label, $PausePanel/PauseTitle]:
+		label.add_theme_font_override("font", book)
+		label.add_theme_font_size_override("font_size", 18)
+	$PausePanel/PauseTitle.add_theme_color_override("font_color", UI.AMBER)
+	for container: Panel in [pause_panel, choice_panel]:
+		for child in container.get_children():
+			if child is Button:
+				UI.button(child)
+				child.add_theme_font_override("font", prose)
+
 func _process(delta: float) -> void:
-	if not dialogue_active:
+	if not dialogue_active or GameManager.paused or choice_active:
 		return
 	if phone_active:
 		typewriter_progress = minf(typewriter_progress + TYPEWRITER_SPEED * delta, float(phone_message.text.length()))
@@ -128,7 +164,7 @@ func show_phone_message(sender: String, message: String) -> void:
 	phone_active = true
 	GameManager.dialogue_active = true
 	dialogue_panel.visible = false
-	phone_title.text = "INCOMING MESSAGE  /  " + sender.to_upper()
+	phone_title.text = "03:17    /    " + sender.to_upper()
 	phone_message.text = message
 	phone_message.visible_characters = 0
 	phone_continue.visible = false
@@ -187,9 +223,18 @@ func _select_choice(choice_index: int) -> void:
 	choice_selected.emit(choice_index)
 
 func toggle_pause() -> void:
+	if not GameManager.paused:
+		previous_focus = get_viewport().gui_get_focus_owner()
 	GameManager.paused = not GameManager.paused
 	get_tree().paused = GameManager.paused
+	$PauseShade.visible = GameManager.paused
+	choice_panel.visible = choice_active and not GameManager.paused
 	pause_panel.visible = GameManager.paused
+	if GameManager.paused:
+		$PausePanel/SaveButton.text = "Save"
+		$PausePanel/ResumeButton.grab_focus()
+	elif is_instance_valid(previous_focus) and previous_focus.is_visible_in_tree():
+		previous_focus.grab_focus()
 
 func _on_resume_pressed() -> void:
 	toggle_pause()

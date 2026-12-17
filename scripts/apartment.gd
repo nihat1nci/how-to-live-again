@@ -26,36 +26,35 @@ func _ready() -> void:
 
 func _setup_room() -> void:
 	room_painter = PixelRoomPainterScript.new()
-	room_painter.scale = Vector2(2.0, 2.0)
 	room_painter.z_index = -10
 	add_child(room_painter)
-	var floor := _create_rect("Floor", Vector2(640, 360), Vector2(1160, 620), Color(0.095, 0.105, 0.135, 1), false)
-	floor.z_index = -20
-	add_child(floor)
-	_create_wall("WallTop", Vector2(640, 40), Vector2(1160, 32))
-	_create_wall("WallBottom", Vector2(640, 680), Vector2(1160, 32))
-	_create_wall("WallLeft", Vector2(80, 360), Vector2(32, 650))
-	# The door is an interaction, so its threshold must still stop movement.
-	_create_wall("WallRight", Vector2(1200, 360), Vector2(32, 650))
+	# Coordinates are in the painting's 1280 x 720 world. Only the footprint
+	# blocks movement, so the player can stand in front of the furniture.
+	_block("WallTop", Rect2(0, 0, 1280, 169))
+	_block("WallBottom", Rect2(0, 691, 1280, 29))
+	_block("WallLeft", Rect2(0, 0, 26, 720))
+	_block("WallRight", Rect2(1184, 0, 96, 720))
+	_block("Bed", Rect2(30, 167, 223, 163))
+	_block("BedsideTable", Rect2(252, 168, 76, 53))
+	_block("Plant", Rect2(25, 327, 44, 94))
+	_block("Dresser", Rect2(25, 468, 107, 223))
+	_block("Table", Rect2(491, 342, 187, 89))
+	_block("Sofa", Rect2(768, 503, 242, 139))
+	_block("PhoneStand", Rect2(694, 554, 75, 79))
+	_block("TelevisionStand", Rect2(723, 168, 134, 80))
+	_block("KitchenCounter", Rect2(975, 165, 209, 72))
+	_block("BathroomSink", Rect2(1071, 550, 71, 66))
 
-	_create_furniture("Bed", Vector2(256, 188), Vector2(240, 164))
-	_create_furniture("BedsideTable", Vector2(408, 280), Vector2(80, 56))
-	_create_furniture("Sofa", Vector2(820, 538), Vector2(296, 116))
-	_create_furniture("Table", Vector2(576, 390), Vector2(184, 88))
-	_create_furniture("KitchenCounter", Vector2(1038, 220), Vector2(180, 28))
-	_create_furniture("RefrigeratorBody", Vector2(1070, 286), Vector2(80, 96))
-	_create_furniture("BathroomSink", Vector2(1084, 548), Vector2(100, 92))
-
-	_create_interactable("FrozenClock", Vector2(448, 70), Vector2(58, 50), "Inspect the frozen clock", _inspect_clock)
-	_create_interactable("Television", Vector2(840, 292), Vector2(88, 54), "Watch the television", _inspect_television)
-	_create_interactable("Photograph", Vector2(548, 403), Vector2(76, 120), "Inspect the photograph", _inspect_photograph)
-	_create_interactable("Phone", Vector2(648, 530), Vector2(48, 38), "Read the phone", _inspect_phone)
-	_create_interactable("Mirror", Vector2(1088, 448), Vector2(48, 76), "Look in the mirror", _inspect_mirror)
-	_create_interactable("Window", Vector2(816, 126), Vector2(116, 72), "Look through the window", _inspect_window)
-	_create_interactable("Notebook", Vector2(612, 403), Vector2(38, 120), "Read the notebook", _inspect_notebook)
-	_create_interactable("Refrigerator", Vector2(1056, 250), Vector2(68, 72), "Open the refrigerator", _inspect_refrigerator)
-	_create_interactable("LockedDrawer", Vector2(380, 264), Vector2(48, 42), "Try the bedside drawer", _inspect_drawer)
-	_create_interactable("ApartmentDoor", Vector2(1184, 390), Vector2(48, 96), "Try the apartment door", _try_door)
+	_create_interactable("FrozenClock", Vector2(464, 148), Vector2(102, 118), "Inspect the frozen clock", _inspect_clock)
+	_create_interactable("Television", Vector2(786, 204), Vector2(146, 163), "Watch the television", _inspect_television)
+	_create_interactable("Photograph", Vector2(532, 398), Vector2(75, 130), "Inspect the photograph", _inspect_photograph)
+	_create_interactable("Phone", Vector2(696, 539), Vector2(137, 110), "Read the phone", _inspect_phone)
+	_create_interactable("Mirror", Vector2(1106, 491), Vector2(90, 132), "Look in the mirror", _inspect_mirror)
+	_create_interactable("Window", Vector2(705, 118), Vector2(116, 192), "Look through the window", _inspect_window)
+	_create_interactable("Notebook", Vector2(629, 398), Vector2(75, 130), "Read the notebook", _inspect_notebook)
+	_create_interactable("Refrigerator", Vector2(1180, 200), Vector2(120, 126), "Open the refrigerator", _inspect_refrigerator)
+	_create_interactable("LockedDrawer", Vector2(296, 193), Vector2(99, 122), "Try the bedside drawer", _inspect_drawer)
+	_create_interactable("ApartmentDoor", Vector2(1207, 390), Vector2(131, 155), "Try the apartment door", _try_door)
 
 func _setup_player() -> void:
 	player = PlayerScene.instantiate()
@@ -64,7 +63,7 @@ func _setup_player() -> void:
 	add_child(player)
 	var camera := Camera2D.new()
 	camera.position = Vector2(640, 360)
-	camera.zoom = Vector2(0.8, 0.8)
+	camera.zoom = Vector2(0.75, 0.75)
 	add_child(camera)
 
 func _setup_hud() -> void:
@@ -184,32 +183,16 @@ func _fade_to_exterior() -> void:
 func _enter_exterior() -> void:
 	GameManager.change_scene("res://scenes/exterior.tscn")
 
-func _create_wall(wall_name: String, position: Vector2, size: Vector2) -> void:
-	var wall := _create_rect(wall_name, position, size, Color.TRANSPARENT, true)
-	add_child(wall)
-
-func _create_furniture(furniture_name: String, position: Vector2, size: Vector2) -> void:
-	var furniture := _create_rect(furniture_name, position, size, Color.TRANSPARENT, true)
-	add_child(furniture)
-
-func _create_rect(rect_name: String, position: Vector2, size: Vector2, color: Color, collision: bool) -> Node:
-	if collision:
-		var body := StaticBody2D.new()
-		body.name = rect_name
-		body.position = position
-		body.collision_layer = 1
-		var shape := CollisionShape2D.new()
-		var rectangle := RectangleShape2D.new()
-		rectangle.size = size
-		shape.shape = rectangle
-		body.add_child(shape)
-		return body
-	var rect_node := ColorRect.new()
-	rect_node.name = rect_name
-	rect_node.position = position - size * 0.5
-	rect_node.size = size
-	rect_node.color = color
-	return rect_node
+func _block(block_name: String, footprint: Rect2) -> void:
+	var body := StaticBody2D.new()
+	body.name = block_name
+	body.position = footprint.get_center()
+	var shape := CollisionShape2D.new()
+	var rectangle := RectangleShape2D.new()
+	rectangle.size = footprint.size
+	shape.shape = rectangle
+	body.add_child(shape)
+	add_child(body)
 
 func _create_interactable(interaction_name: String, position: Vector2, size: Vector2, prompt: String, callback: Callable) -> void:
 	var interaction := Interactable.new()
