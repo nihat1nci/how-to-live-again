@@ -1,0 +1,6 @@
+.godot/
+.import/
+.tools/
+export_presets.cfg
+*.tmp
+*.translation
