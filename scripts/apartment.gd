@@ -13,6 +13,7 @@ func _ready() -> void:
 	GameManager.paused = false
 	GameManager.dialogue_active = false
 	get_tree().paused = false
+	Sound.enter(Sound.Place.ROOM)
 	_setup_room()
 	_setup_player()
 	_setup_hud()
@@ -43,13 +44,13 @@ func _setup_room() -> void:
 	_block("PhoneStand", Rect2(694, 554, 75, 79))
 	_block("TelevisionStand", Rect2(723, 168, 134, 80))
 	_block("KitchenCounter", Rect2(975, 165, 209, 72))
-	_block("BathroomSink", Rect2(1071, 550, 71, 66))
+	_block("BathroomSink", Rect2(360, 165, 93, 62))
 
-	_create_interactable("FrozenClock", Vector2(464, 148), Vector2(102, 118), "Inspect the frozen clock", _inspect_clock)
+	_create_interactable("FrozenClock", Vector2(532, 148), Vector2(102, 118), "Inspect the frozen clock", _inspect_clock)
 	_create_interactable("Television", Vector2(786, 204), Vector2(146, 163), "Watch the television", _inspect_television)
-	_create_interactable("Photograph", Vector2(532, 398), Vector2(75, 130), "Inspect the photograph", _inspect_photograph)
+	_create_interactable("Photograph", Vector2(524, 398), Vector2(92, 130), "Inspect the photograph", _inspect_photograph)
 	_create_interactable("Phone", Vector2(696, 539), Vector2(137, 110), "Read the phone", _inspect_phone)
-	_create_interactable("Mirror", Vector2(1106, 491), Vector2(90, 132), "Look in the mirror", _inspect_mirror)
+	_create_interactable("Mirror", Vector2(406, 142), Vector2(104, 258), "Look in the mirror", _inspect_mirror)
 	_create_interactable("Window", Vector2(705, 118), Vector2(116, 192), "Look through the window", _inspect_window)
 	_create_interactable("Notebook", Vector2(629, 398), Vector2(75, 130), "Read the notebook", _inspect_notebook)
 	_create_interactable("Refrigerator", Vector2(1180, 200), Vector2(120, 126), "Open the refrigerator", _inspect_refrigerator)
@@ -58,7 +59,7 @@ func _setup_room() -> void:
 
 func _setup_player() -> void:
 	player = PlayerScene.instantiate()
-	player.position = Vector2(640, 500)
+	player.position = Vector2(645, 584)
 	player.can_move = false
 	add_child(player)
 	var camera := Camera2D.new()
@@ -69,17 +70,25 @@ func _setup_player() -> void:
 func _setup_hud() -> void:
 	hud = HUDScene.instantiate()
 	add_child(hud)
+	# Keep the mirror and clock visible beside the objective.
+	hud.objective_panel.position.x = 960 - hud.objective_panel.size.x - 18
 
 func _start_opening_sequence() -> void:
 	black_overlay.color = Color.BLACK
 	black_overlay.show()
 	hud.dialogue_finished.connect(_on_opening_dialogue_finished, CONNECT_ONE_SHOT)
+	hud.line_shown.connect(_on_opening_line)
 	hud.show_dialogue([
 		"Rain.",
 		"Somewhere between yesterday and tomorrow...",
 		"I forgot what it meant to be alive.",
 		"03:17. A phone vibrates in the dark."
 	])
+
+func _on_opening_line(remaining: int) -> void:
+	if remaining == 0:
+		Sound.play("buzz")
+		hud.line_shown.disconnect(_on_opening_line)
 
 func _on_opening_dialogue_finished() -> void:
 	var tween := create_tween()
@@ -94,6 +103,7 @@ func _inspect_clock() -> void:
 	hud.show_dialogue(["The clock stopped at 03:17.", "You have the uneasy feeling that it has been waiting for you."])
 
 func _inspect_television() -> void:
+	Sound.play("static")
 	hud.show_dialogue(["The television wakes with a hiss of static.", "For one blink, a figure stands behind you.", "When you turn around, the room is empty."])
 
 func _inspect_photograph() -> void:
@@ -129,6 +139,7 @@ func _update_apartment_objective() -> void:
 	if GameManager.door_unlocked or GameManager.is_exit_puzzle_complete():
 		if not GameManager.door_unlocked:
 			GameManager.unlock_apartment_door()
+			Sound.play("latch")
 		else:
 			GameManager.set_objective("Leave through the apartment door to reach the city.")
 		room_painter.unlock_door()
@@ -163,6 +174,7 @@ func _inspect_drawer() -> void:
 
 func _try_door() -> void:
 	if not GameManager.door_unlocked:
+		Sound.play("handle")
 		if not GameManager.phone_read and not GameManager.photograph_seen:
 			hud.show_dialogue(["The lock holds fast.", "Your phone and the scratched photograph may be connected to the missing key."])
 		elif not GameManager.phone_read:
@@ -174,6 +186,7 @@ func _try_door() -> void:
 	hud.dialogue_finished.connect(_fade_to_exterior, CONNECT_ONE_SHOT)
 
 func _fade_to_exterior() -> void:
+	Sound.play("door")
 	player.can_move = false
 	black_overlay.show()
 	var tween := create_tween()

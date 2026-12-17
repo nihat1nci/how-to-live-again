@@ -2,9 +2,13 @@
 
 ## Milestone
 
-`v0.0.3 - Visual Overhaul`
+`v0.0.4 - Sound and Atmosphere`
 
-## Verified in Godot 4.8 headless tests for v0.0.3
+## Verified in Godot 4.8 headless tests for v0.0.4
+
+- The back-wall washstand blocks movement at its base and the previous sink position is clear.
+- Door, phone, TV and surface-specific footstep cues play. Rain changes as the player goes outdoors.
+- Audio sliders mute individual buses, save across reloads and return focus to the correct menu.
 
 - New and resumed games can leave the apartment after finding both clues in either order.
 - The apartment doorway and the northern edge of the street block movement outside the map.
@@ -39,19 +43,20 @@
 - Expanded apartment prologue with optional environmental clues and a one-time phone/photo door puzzle
 - Chapter I city route with a mysterious stranger, an optional stray-cat choice, a memory fragment, a reflection ability, and an ending hook
 - Scene-aware save continuation between the apartment and city
+- Original stereo music and rain loops, action sounds and four independent volume controls
 
 ## Requires local verification
 
 - Visual acceptance on additional displays and aspect ratios
 - Controller input hardware
-- Audio playback (no final licensed audio is included)
+- Listening checks on physical speakers and headphones
 - Windows executable export
 - Steam packaging
 
 ## Available next actions
 
 1. Open `project.godot` in Godot 4.8-stable.
-2. Press F5 and verify the opening sequence.
+2. Press F5, try the Audio sliders and listen for the phone on the last line of the opening.
 3. Advance dialogue with E or Enter. Inspect the phone and photograph.
 4. Press Escape, return to the main menu and choose Continue. Interact with the unlocked apartment door.
 5. Visit the park and bus stop in either order. Toggle Reflection with Q and inspect the underpass.

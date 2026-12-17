@@ -7,7 +7,7 @@ var _windowed_position := Vector2i.ZERO
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or Engine.is_embedded_in_editor():
 		return
 	DisplayServer.window_set_min_size(Vector2i(960, 540))
 	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
@@ -22,6 +22,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func toggle_fullscreen() -> void:
+	if Engine.is_embedded_in_editor():
+		return
 	if is_fullscreen():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_size(_windowed_size)
@@ -36,6 +38,8 @@ func toggle_fullscreen() -> void:
 	window_mode_changed.emit(true)
 
 func minimize_window() -> void:
+	if Engine.is_embedded_in_editor():
+		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 	window_mode_changed.emit(false)
 

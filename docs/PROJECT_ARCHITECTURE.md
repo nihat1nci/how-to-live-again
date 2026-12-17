@@ -15,6 +15,7 @@
 - `tests/`: headless scene and gameplay flow checks
 - `resources/`: future localization, themes, and data resources
 - `assets/art/`: scene backgrounds and import settings
+- `assets/audio/` contains the WAV files and their Godot import settings.
 - `docs/`: production documentation
 - `build/`: local export output
 
@@ -23,6 +24,7 @@
 - `GameManager`: scene flow and objective state
 - `SaveSystem`: local JSON save data
 - `DisplayManager`: window sizing and fullscreen controls
+- `Sound` manages music, weather, one-shot sounds and volume preferences.
 - `player.gd`: CharacterBody2D movement and interaction detection
 - `interactable.gd`: reusable Area2D interaction node
 - `apartment.gd`: opening sequence and exit puzzle
@@ -30,6 +32,14 @@
 - `figure.gd`: directional character drawing, walk cycles and idle motion
 - `atmosphere.gd` and `rain.gd`: shared light, glint and weather effects
 - `night_ui.gd`: shared colors, system fonts and control styles
+
+## Audio
+
+The Sound autoload keeps the 48-second score *Three Seventeen* running across scenes and crossfades between two 12-second stereo rain loops. Pausing lowers the background mix. In Reflection, the rain recedes and the music comes forward. The player alternates left and right steps based on distance traveled, using wood in the apartment and wet pavement outside.
+
+The title and pause menus share `audio_settings.gd`. Sliders control the Master, Music, Ambience and Effects buses. Closing the panel writes percentages to `user://htla_audio.cfg`. The story save remains independent.
+
+All 13 WAV files are synthesized from oscillators, filtered noise and envelopes. To rebuild them, run `python tools/synthesize_audio.py` with Python 3 and NumPy from the repository root. Keep the committed import settings for the three looping tracks. Playing the game requires only the included assets and Godot.
 
 ## State model
 

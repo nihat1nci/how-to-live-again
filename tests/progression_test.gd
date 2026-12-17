@@ -16,16 +16,55 @@ func _run() -> void:
 	reparent(get_tree().root)
 	test_path = "user://htla_test_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	SaveSystem.save_path = test_path
+	Sound.settings_path = test_path + ".cfg"
+	Sound.load_levels()
 	get_tree().create_timer(30.0).timeout.connect(_timeout)
 	_check_save_recovery()
 	_clear_test_files()
 	GameManager.change_scene(MENU)
 	await get_tree().scene_changed
+	await _check_audio_settings()
 	await _play_route(true)
 	await _play_route(false)
 	_clear_test_files()
 	print("Progression checks: %d, failures: %d" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+func _check_audio_settings() -> void:
+	for voice in [Sound.score, Sound.window_rain, Sound.street_rain]:
+		_expect(voice.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD, voice.name + " loops")
+		_expect(voice.stream.loop_end > voice.stream.loop_begin, voice.name + " loop is valid")
+	_expect(Sound.score.playing and Sound.window_rain.playing and not Sound.street_rain.playing, "title music and rain start")
+	var menu := get_tree().current_scene
+	var button := menu.get_node("Options/AudioButton") as Button
+	button.pressed.emit()
+	var panel: Panel = menu.get_node("AudioSettings").panel
+	_expect(panel.get_node("Master").has_focus() and not button.is_visible_in_tree(), "audio owns the menu focus")
+	panel.get_node("Music").value = 0
+	_expect(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "zero mutes music")
+	_expect(not AudioServer.is_bus_mute(AudioServer.get_bus_index("Ambience")), "rain is independent of music")
+	panel.get_node("Effects").value = 49
+	panel.get_node("Done").pressed.emit()
+	await get_tree().process_frame
+	_expect(button.has_focus(), "audio returns focus to the menu")
+	Sound.set_level("Effects", 100)
+	Sound.load_levels()
+	_expect(Sound.levels.Effects == 49 and Sound.levels.Music == 0, "sliders survive settings reload")
+	Sound.set_level("Music", 150)
+	_expect(Sound.levels.Music == 100 and not AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "levels clamp and unmute")
+	for bus in Sound.DEFAULTS:
+		Sound.set_level(bus, Sound.DEFAULTS[bus])
+
+func _check_steps(player: CharacterBody2D, clip: String) -> void:
+	for frame in 3:
+		await get_tree().physics_frame
+	_expect(not Sound.effects[clip].playing, "standing still is silent on " + clip)
+	Input.action_press("move_left")
+	for frame in 16:
+		await get_tree().physics_frame
+	Input.action_release("move_left")
+	_expect(Sound.effects[clip].playing, "walking triggers " + clip)
+	player.velocity = Vector2.ZERO
 
 func _play_route(resume: bool) -> void:
 	get_tree().current_scene._on_new_game_pressed()
@@ -33,17 +72,26 @@ func _play_route(resume: bool) -> void:
 	var room := get_tree().current_scene
 	_expect(room.scene_file_path == ROOM, "New Game starts in the apartment")
 	_finish_dialogue(room.hud)
+	_expect(Sound.effects.buzz.playing, "the phone buzz matches the last opening line")
 	await get_tree().create_timer(2.0).timeout
 	_expect(room.player.can_move and not room.black_overlay.visible, "opening fade releases input")
+	_expect(Sound.place == Sound.Place.ROOM and Sound.window_rain.playing, "apartment uses sheltered rain")
+	_expect(room.player.figure.scale.x > 1.5, "the apartment figure is scaled independently of its feet")
 
 	if resume:
-		await _use_at(room, "FrozenClock", Vector2(464, 196))
+		await _check_steps(room.player, "wood_0")
+		await _use_at(room, "FrozenClock", Vector2(532, 196))
 		await _use_at(room, "LockedDrawer", Vector2(296, 244))
 		await _use_at(room, "Window", Vector2(690, 198))
 		await _use_at(room, "Television", Vector2(786, 274))
+		_expect(Sound.effects.static.playing, "the television plays static")
 		await _use_at(room, "Refrigerator", Vector2(1155, 260))
-		await _use_at(room, "Mirror", Vector2(1106, 506))
+		await _use_at(room, "Mirror", Vector2(406, 248))
+		await _walk_into_wall(room.player, Vector2(406, 287), "move_up")
+		_expect(is_equal_approx(room.player.position.y, 239.0), "the new vanity blocks movement at its base")
+		_expect(not room.player.test_move(Transform2D(0.0, Vector2(1106, 507)), Vector2(0, 123)), "the old sink location is clear")
 		await _use_at(room, "Notebook", Vector2(629, 455))
+		_expect(room.get_node("Mirror").position.y < 169, "the mirror can be clicked on the back wall")
 		await _walk_into_wall(room.player, Vector2(1100, 390), "move_right")
 		_expect(room.player.position.x <= 1175.1, "the locked threshold blocks movement")
 		_expect(room.get_node("ApartmentDoor").player_in_range, "the door remains in reach")
@@ -56,6 +104,7 @@ func _play_route(resume: bool) -> void:
 		var point := Vector2(640, 500) if clue == "Phone" else Vector2(548, 448)
 		await _use_at(room, clue, point)
 	_expect(GameManager.door_unlocked, "both clue orders unlock the door")
+	_expect(Sound.effects.latch.playing, "solving the door plays the latch")
 	if resume:
 		await _continue_from_menu()
 		room = get_tree().current_scene
@@ -64,15 +113,20 @@ func _play_route(resume: bool) -> void:
 
 	await _use_at(room, "ApartmentDoor", Vector2(1172, 390))
 	_expect(not room.player.can_move and room.black_overlay.visible, "door fade locks input")
+	_expect(Sound.effects.door.playing, "the door plays during the fade")
 	_interact()
 	_expect(not GameManager.dialogue_active, "repeated interaction cannot restart the exit")
 	await get_tree().scene_changed
 	var city := get_tree().current_scene
 	_expect(city.scene_file_path == CITY, "door leads to the city")
+	_expect(Sound.place == Sound.Place.STREET and Sound.street_rain.playing, "street rain starts on arrival")
+	_expect(city.world_painter.stranger.scale == city.player.figure.scale, "both street figures share one scale")
 	_finish_dialogue(city.hud)
 	_expect(GameManager.objective == "Reach the bus stop.", "city starts with the bus stop")
 	if resume:
+		await _check_steps(city.player, "wet_0")
 		await _walk_into_wall(city.player, Vector2(50, 550), "move_up")
+		_expect(not Sound.window_rain.playing, "indoor rain stops after the crossfade")
 		_expect(is_equal_approx(city.player.position.y, 484.0), "the sidewalk stops at the painted facades")
 		await _use_at(city, "Payphone", Vector2(296, 511))
 		await _use_at(city, "ConvenienceStore", Vector2(483, 507))
@@ -82,6 +136,13 @@ func _play_route(resume: bool) -> void:
 		city.hud.choice_two.grab_focus()
 		city.hud.toggle_pause()
 		_expect(city.hud.get_node("PausePanel/ResumeButton").has_focus(), "pause navigation starts on Resume")
+		var audio := city.hud.get_node("PausePanel/AudioButton") as Button
+		audio.pressed.emit()
+		var cancel := InputEventAction.new()
+		cancel.action = "pause"
+		cancel.pressed = true
+		get_viewport().push_input(cancel)
+		_expect(GameManager.paused and audio.has_focus(), "closing audio preserves pause and focus")
 		city.hud.toggle_pause()
 		_expect(city.hud.choice_two.has_focus(), "resume restores the selected choice")
 		_interact()
@@ -201,7 +262,7 @@ func _write_fixture(value: String) -> void:
 	file.close()
 
 func _clear_test_files() -> void:
-	for suffix in ["", ".bak", ".tmp"]:
+	for suffix in ["", ".bak", ".tmp", ".cfg"]:
 		if FileAccess.file_exists(test_path + suffix):
 			DirAccess.remove_absolute(test_path + suffix)
 

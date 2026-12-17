@@ -246,9 +246,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -210.0
-offset_top = -165.0
+offset_top = -184.0
 offset_right = 210.0
-offset_bottom = 177.0
+offset_bottom = 184.0
 grow_horizontal = 2
 grow_vertical = 2
 pivot_offset = Vector2(210, 165)
@@ -293,11 +293,18 @@ offset_bottom = 245.0
 text = "Save"
 theme_override_font_sizes/font_size = 13
 
-[node name="MainMenuButton" type="Button" parent="PausePanel"]
+[node name="AudioButton" type="Button" parent="PausePanel"]
 offset_left = 70.0
 offset_top = 251.0
 offset_right = 350.0
 offset_bottom = 291.0
+text = "Audio"
+
+[node name="MainMenuButton" type="Button" parent="PausePanel"]
+offset_left = 70.0
+offset_top = 297.0
+offset_right = 350.0
+offset_bottom = 337.0
 text = "Return to Main Menu"
 theme_override_font_sizes/font_size = 12
 

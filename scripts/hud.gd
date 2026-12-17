@@ -1,10 +1,12 @@
 extends CanvasLayer
 
 signal dialogue_finished
+signal line_shown(remaining: int)
 signal choice_selected(choice_index: int)
 
 const TYPEWRITER_SPEED := 34.0
 const UI := preload("res://scripts/night_ui.gd")
+const AudioSettings := preload("res://scripts/audio_settings.gd")
 
 @onready var objective_label: Label = $ObjectivePanel/ObjectiveLabel
 @onready var objective_panel: Panel = $ObjectivePanel
@@ -32,6 +34,10 @@ var previous_focus: Control
 
 func _ready() -> void:
 	_apply_theme()
+	$PausePanel/AudioButton.pressed.connect(_open_audio)
+	if Engine.is_embedded_in_editor():
+		window_mode_button.disabled = true
+		$PausePanel/MinimizeButton.disabled = true
 	dialogue_panel.visible = false
 	pause_panel.visible = false
 	choice_panel.visible = false
@@ -96,6 +102,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("reflect") and GameManager.reflection_unlocked and not dialogue_active and not GameManager.paused:
 		GameManager.reflection_active = not GameManager.reflection_active
 		reflection_overlay.visible = GameManager.reflection_active
+		Sound.play("echo", 0.82 if GameManager.reflection_active else 1.15)
+		Sound.update_mix()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact") and dialogue_active and not GameManager.paused:
 		if phone_active:
@@ -141,6 +149,7 @@ func _show_next_line() -> void:
 		dialogue_finished.emit()
 		return
 	dialogue_label.text = dialogue_queue.pop_front()
+	line_shown.emit(dialogue_queue.size())
 	dialogue_label.visible_characters = 0
 	typewriter_progress = 0.0
 	continue_label.visible = false
@@ -227,6 +236,7 @@ func toggle_pause() -> void:
 		previous_focus = get_viewport().gui_get_focus_owner()
 	GameManager.paused = not GameManager.paused
 	get_tree().paused = GameManager.paused
+	Sound.update_mix()
 	$PauseShade.visible = GameManager.paused
 	choice_panel.visible = choice_active and not GameManager.paused
 	pause_panel.visible = GameManager.paused
@@ -235,6 +245,9 @@ func toggle_pause() -> void:
 		$PausePanel/ResumeButton.grab_focus()
 	elif is_instance_valid(previous_focus) and previous_focus.is_visible_in_tree():
 		previous_focus.grab_focus()
+
+func _open_audio() -> void:
+	AudioSettings.open(self, $PausePanel/AudioButton)
 
 func _on_resume_pressed() -> void:
 	toggle_pause()

@@ -16,7 +16,6 @@ func _ready() -> void:
 	super()
 	stranger.stranger = true
 	stranger.position = Vector2(819, 504)
-	stranger.scale = Vector2.ONE * 1.08
 	add_child(stranger)
 
 func start_impossible_event() -> void:

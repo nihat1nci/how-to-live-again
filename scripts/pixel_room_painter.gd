@@ -30,11 +30,13 @@ func _draw() -> void:
 		glint(Vector2(1221, 391), Color("#ffdf91"))
 
 func _draw_clock() -> void:
-	draw_rect(Rect2(416, 110, 96, 38), Color("#050a11", 0.76))
-	draw_rect(Rect2(417, 108, 94, 36), Color("#111820"))
-	draw_rect(Rect2(417, 108, 94, 36), Color("#4f4941"), false, 2)
-	draw_string(digits, Vector2(426, 134), "03:17", HORIZONTAL_ALIGNMENT_CENTER, 77, 21, Color("#ffbc78"))
-	light(Vector2(464, 126), Vector2(65, 29), Color("#f89146", 0.12))
+	draw_set_transform(Vector2(532, 126))
+	draw_rect(Rect2(-48, -16, 96, 38), Color("#050a11", 0.76))
+	draw_rect(Rect2(-47, -18, 94, 36), Color("#111820"))
+	draw_rect(Rect2(-47, -18, 94, 36), Color("#4f4941"), false, 2)
+	draw_string(digits, Vector2(-38, 8), "03:17", HORIZONTAL_ALIGNMENT_CENTER, 77, 21, Color("#ffbc78"))
+	draw_set_transform(Vector2.ZERO)
+	light(Vector2(532, 126), Vector2(65, 29), Color("#f89146", 0.12))
 
 func _draw_window() -> void:
 	var flash := maxf(0, 1.0 - absf(fmod(clock, 15.0) - 7.4) * 3.2)

@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 const MOVE_SPEED := 150.0
 const ACCELERATION := 900.0
+const STEP_DISTANCE := 38.0
 
 @export var can_move: bool = true
 
@@ -9,6 +10,8 @@ var nearby_interactions: Array[Interactable] = []
 var facing_direction: Vector2 = Vector2.DOWN
 var is_moving: bool = false
 var interaction_pose_timer := 0.0
+var step_distance := 0.0
+var next_foot := 0
 
 const Figure := preload("res://scripts/figure.gd")
 const UI := preload("res://scripts/night_ui.gd")
@@ -42,6 +45,14 @@ func _physics_process(delta: float) -> void:
 	is_moving = get_real_velocity().length_squared() > 4.0
 	figure.facing = facing_direction
 	figure.moving = is_moving
+	if is_moving and not direction.is_zero_approx():
+		step_distance += get_position_delta().length()
+		if step_distance >= STEP_DISTANCE:
+			step_distance -= STEP_DISTANCE
+			Sound.play(("wet_" if figure.wet_street else "wood_") + str(next_foot), randf_range(0.96, 1.04))
+			next_foot = 1 - next_foot
+	else:
+		step_distance = STEP_DISTANCE * 0.5
 
 func _process(delta: float) -> void:
 	interaction_pose_timer = maxf(0.0, interaction_pose_timer - delta)

@@ -15,6 +15,7 @@ func _ready() -> void:
 	GameManager.paused = false
 	GameManager.dialogue_active = false
 	get_tree().paused = false
+	Sound.enter(Sound.Place.STREET)
 	_setup_world()
 	_setup_player()
 	_setup_interactions()
@@ -229,6 +230,7 @@ func _find_memory_fragment() -> void:
 		hud.show_dialogue(["The blue light is quiet now.", "Use Q or the left face button to toggle Reflection."])
 		return
 	GameManager.memory_fragment_found = true
+	Sound.play("echo")
 	$MemoryFragment.prompt_text = "Inspect the memory trace"
 	GameManager.reflection_unlocked = true
 	_update_city_objective()
@@ -255,6 +257,7 @@ func _inspect_underpass() -> void:
 	_complete_chapter()
 
 func _complete_chapter() -> void:
+	Sound.play("echo", 0.5)
 	world_painter.start_impossible_event()
 	GameManager.chapter_one_complete = true
 	_update_city_objective()

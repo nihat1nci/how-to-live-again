@@ -3,9 +3,12 @@ extends Control
 const UI := preload("res://scripts/night_ui.gd")
 const Rain := preload("res://scripts/rain.gd")
 const ART := preload("res://assets/art/menu.png")
+const AudioSettings := preload("res://scripts/audio_settings.gd")
 @onready var continue_button: Button = $Options/ContinueButton
 
 func _ready() -> void:
+	Sound.enter(Sound.Place.TITLE)
+	$Options/AudioButton.pressed.connect(_open_audio)
 	var checkpoint := SaveSystem.available_save_path()
 	continue_button.disabled = checkpoint.is_empty()
 	if checkpoint.ends_with(".bak"):
@@ -64,6 +67,9 @@ func _draw() -> void:
 			var diamond := PackedVector2Array([p + Vector2.UP * 5, p + Vector2.RIGHT * 5, p + Vector2.DOWN * 5, p + Vector2.LEFT * 5])
 			draw_colored_polygon(diamond, UI.AMBER)
 			draw_line(p + Vector2.LEFT * 10, p + Vector2.LEFT * 33, Color(UI.AMBER, 0.55))
+
+func _open_audio() -> void:
+	AudioSettings.open(self, $Options/AudioButton)
 
 func _on_new_game_pressed() -> void:
 	GameManager.reset_milestone_state()

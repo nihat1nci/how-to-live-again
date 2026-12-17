@@ -2,6 +2,8 @@ extends Node2D
 
 # Hand-pixeled parts share an 18-column grid. The origin is between the feet.
 # The three silhouettes face the viewer, away, and right. Left mirrors right.
+const ROOM_SCALE := 1.75
+const STREET_SCALE := 1.4
 const COLORS := {
 	"#": "080f1d", "n": "101e30", "b": "192e46", "c": "29425b", "d": "46607a",
 	"l": "8195a1", "h": "111623", "w": "252a39", "t": "434051", "a": "9c604d",
@@ -145,6 +147,7 @@ var coats: Array[Texture2D] = []
 var scarf: Texture2D
 
 func _ready() -> void:
+	scale = Vector2.ONE * (STREET_SCALE if wet_street or stranger else ROOM_SCALE)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for face in [FRONT, BACK, PROFILE]:
 		heads.append(_pixels(HOOD if stranger else HAIR + face))
