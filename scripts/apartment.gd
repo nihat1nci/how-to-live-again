@@ -149,7 +149,11 @@ func _awaken() -> void:
 func _refresh() -> void:
 	GameManager.refresh_objective()
 	$Photograph.prompt_text = "ACT.FRAME" if GameManager.has_item("photo") else "ACT.PHOTO"
-	var target := "book"
+	# The handle and drawer still give hints, but neither grants its reward early.
+	$Notebook.enabled = GameManager.prerequisites_met("P03.BOOK")
+	$Phone.enabled = GameManager.prerequisites_met("P03.PHONE")
+	$Photograph.enabled = GameManager.prerequisites_met("P02.PHOTO") or GameManager.has_item("photo")
+	var target := "book" if $Notebook.enabled else "tv"
 	if GameManager.seen("P03.DRAWER"):
 		target = "phone" if not GameManager.has_item("phone") else "photograph"
 	elif GameManager.has_item("small_key"):
@@ -174,24 +178,28 @@ func _clock() -> void:
 	room_painter.clock_dark_until = room_painter.clock + 0.42
 	_say(["P01.CLOCK"])
 
+func _finish_beat(id: String) -> void:
+	GameManager.record(id)
+	_refresh()
+
 func _inspect_television() -> void:
-	if not GameManager.record("P02.TV"):
+	if GameManager.seen("P02.TV"):
 		Sound.play("static")
 		_say(["P02.STATIC"])
 		return
 	room_painter.tv_start = room_painter.clock
-	_say(["P02.DARK", "P02.TV", "P02.WHO", "P02.HANDS"])
+	hud.clear_tip()
+	hud.say(["P02.DARK", "P02.TV", "P02.WHO", "P02.HANDS"], _finish_beat.bind("P02.TV"))
 	get_tree().create_timer(1.2, false).timeout.connect(_static)
 
 func _static() -> void:
 	Sound.play("static")
 
 func _photo() -> void:
-	if GameManager.record("P02.PHOTO"):
-		_say(["P02.PHOTO", "P02.FACE", "P02.BACK", "P02.KEEP"])
-		_refresh()
-	else:
+	if GameManager.has_item("photo"):
 		_say(["P02.BACK"])
+	elif GameManager.prerequisites_met("P02.PHOTO"):
+		hud.say(["P02.PHOTO", "P02.FACE", "P02.BACK", "P02.KEEP"], _finish_beat.bind("P02.PHOTO"))
 
 func _mirror() -> void:
 	if GameManager.record("P02.MIRROR"):
@@ -201,38 +209,40 @@ func _mirror() -> void:
 		_say(["P02.NORMAL"])
 
 func _book() -> void:
-	if GameManager.record("P03.BOOK"):
-		_say(["P03.BOOK", "P03.GRASS", "P03.BILLS", "P03.INK", "P03.TOMORROW", "P03.KEY"])
-		_refresh()
-	else:
+	if GameManager.has_item("small_key"):
 		_say(["P03.TOMORROW"])
+	elif GameManager.prerequisites_met("P03.BOOK"):
+		hud.say(["P03.BOOK", "P03.GRASS", "P03.BILLS", "P03.INK", "P03.TOMORROW", "P03.KEY"], _finish_beat.bind("P03.BOOK"))
 
 func _drawer() -> void:
 	if not GameManager.has_item("small_key"):
 		GameManager.record("P03.TRY")
 		_say(["P03.THREAD"])
-	elif GameManager.record("P03.DRAWER"):
+	elif not GameManager.seen("P03.DRAWER"):
 		Sound.play("latch")
 		hud.say(["P03.DRAWER", "P03.TICKET", "P03.BUZZ"], _buzz)
-		_refresh()
 	else:
 		_say(["P03.EMPTY"])
 
 func _buzz() -> void:
+	_finish_beat("P03.DRAWER")
 	Sound.play("buzz")
 
 func _phone() -> void:
 	if not GameManager.has_item("ticket"):
 		_say(["HUD.NO_PHONE"])
-	elif GameManager.record("P03.PHONE"):
-		_refresh()
+	elif not GameManager.seen("P03.PHONE"):
 		hud.phone_closed.connect(_reply, CONNECT_ONE_SHOT)
 		hud.show_story_phone("P03.PHONE")
 	else:
 		_blank_phone()
 
 func _reply() -> void:
-	hud.say(["P03.REPLY"], _blank_phone)
+	hud.say(["P03.REPLY"], _finish_message)
+
+func _finish_message() -> void:
+	_finish_beat("P03.PHONE")
+	_blank_phone()
 
 func _blank_phone() -> void:
 	hud.show_story_phone("HUD.NO_MSG")
@@ -290,6 +300,7 @@ func _create_interactable(interaction_name: String, position: Vector2, size: Vec
 	interaction.name = interaction_name
 	interaction.position = position
 	interaction.prompt_text = prompt
+	interaction.require_proximity = true
 	interaction.collision_layer = 1
 	interaction.collision_mask = 2
 	var shape := CollisionShape2D.new()
@@ -297,12 +308,12 @@ func _create_interactable(interaction_name: String, position: Vector2, size: Vec
 	rectangle.size = size
 	shape.shape = rectangle
 	interaction.add_child(shape)
-	interaction.interacted.connect(_on_interaction_triggered.bind(callback))
+	interaction.interacted.connect(_on_interaction_triggered.bind(interaction, callback))
 	add_child(interaction)
 
-func _on_interaction_triggered(callback: Callable) -> void:
-	if not player.can_move:
+func _on_interaction_triggered(item: Interactable, callback: Callable) -> void:
+	if not player.can_move or not item.enabled or GameManager.dialogue_active or GameManager.paused:
 		return
 	hud.clear_tip()
-	player.play_interaction_animation()
+	player.play_interaction_animation(item)
 	callback.call()

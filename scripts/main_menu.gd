@@ -9,11 +9,10 @@ const AudioSettings := preload("res://scripts/audio_settings.gd")
 func _ready() -> void:
 	Sound.enter(Sound.Place.TITLE)
 	$Options/AudioButton.pressed.connect(_open_audio)
-	var checkpoint := SaveSystem.available_save_path()
-	continue_button.disabled = checkpoint.is_empty()
+	SaveSystem.slot_deleted.connect(_refresh_continue)
+	_refresh_continue(0)
 	$Options/LoadButton.pressed.connect(func(): preload("res://scripts/save_slots.gd").open(self, $Options/LoadButton))
 	GameManager.language_changed.connect(_translate)
-	_translate()
 	var rain := Rain.new()
 	rain.extent = size
 	rain.on_title = true
@@ -56,6 +55,13 @@ func _ready() -> void:
 		$Options/NewGameButton.grab_focus()
 	else:
 		continue_button.grab_focus()
+
+func _refresh_continue(slot: int) -> void:
+	if slot != 0:
+		return
+	continue_button.disabled = SaveSystem.available_save_path().is_empty()
+	continue_button.mouse_default_cursor_shape = Control.CURSOR_ARROW if continue_button.disabled else Control.CURSOR_POINTING_HAND
+	_translate()
 
 func _translate() -> void:
 	$Options/NewGameButton.text = GameManager.t("MENU.NEW")

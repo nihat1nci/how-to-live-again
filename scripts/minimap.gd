@@ -1,38 +1,44 @@
 extends Control
 
 const UI := preload("res://scripts/night_ui.gd")
-const APARTMENT := preload("res://assets/art/dresser.png")
-const ATLAS := preload("res://assets/art/atlas.png")
+const WorldArt := preload("res://scripts/world_art.gd")
 const EXITS := ["ApartmentDoor", "Downstairs", "HallDoor", "ConvenienceStore", "ParkGate", "UnderpassEcho", "ParkExit", "SchoolExit", "ShopExit"]
-# Each atlas panel covers the traversable area plus some scenery above it.
-const BOUNDS := {
-	"room": Rect2(0, 0, 1280, 720), "hall": Rect2(0, 215, 960, 315),
-	"street": Rect2(0, 266, 1600, 454), "market": Rect2(0, 218, 960, 308),
-	"park": Rect2(0, 159, 960, 376), "school": Rect2(0, 140, 960, 400),
+const TARGETS := {
+	"P01.OBJECTIVE": "Television", "P02.OBJECTIVE": "Notebook", "P03.OPEN": "LockedDrawer",
+	"P03.READ": "Phone", "P03.TAKE": "Photograph", "P03.EXIT": "ApartmentDoor",
+	"I01.EXIT": "Downstairs", "I01.MARKET_EXIT": "ShopExit", "I03.GATE": "ParkGate",
+	"I03.OBJECTIVE": "Mara", "I03.BOARD_TASK": "Board", "I03.WATER_TASK": "Beds",
+	"I03.SWING": "Swing", "I04.LEAVE_PARK": "ParkExit", "I03.RETURN": "ParkExit", "I04.OBJECTIVE": "ClosedCafe",
+	"I05.NEXT": "Napkin", "I06.CROSS": "UnderpassEcho", "I06.AGAIN": "UnderpassEcho",
+	"I06.FOCUS": "UnderpassEcho", "I06.CLIMB": "UnderpassEcho", "I06.RETURN": "UnderpassEcho",
+	"I06.LOOK": "SchoolWindow",
 }
-var inset := Rect2(4, 22, 159, 68)
+const ANCHORS := {
+	"Phone": Vector2(743, 569), "ApartmentDoor": Vector2(1225, 389), "Notebook": Vector2(633, 380),
+	"LockedDrawer": Vector2(296, 175), "Photograph": Vector2(530, 384), "Television": Vector2(780, 181),
+	"SchoolWindow": Vector2(565, 227), "Board": Vector2(480, 344), "Beds": Vector2(625, 354),
+	"ConvenienceStore": Vector2(486, 433), "Payphone": Vector2(296, 419),
+	"Napkin": Vector2(1401, 414), "ClosedCafe": Vector2(1319, 414),
+}
+var inset := Rect2(4, 22, 160, 90)
+var world_size: Vector2
 var player: CharacterBody2D
 var frame := UI.panel(Color("#0b1926dc"), Color("#98b7c076"))
 var markers: Array[Interactable] = []
 var place: String
 var ink := UI.font(["Segoe UI", "DejaVu Sans"], 0, 600)
-var region: Rect2
 
 func _ready() -> void:
 	name = "Minimap"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place = GameManager.state.checkpoint_id
 	player = get_parent().get_parent().get_node_or_null("Player") as CharacterBody2D
-	if place == "room":
-		# Project the game room and its markers through the exact same 16:9 rectangle.
-		inset = Rect2(4, 22, 160, 90)
+	world_size = WorldArt.extent(place)
+	inset.size = world_size * (160.0 / world_size.x)
 	size = inset.end + Vector2(4, 4)
 	frame.set_corner_radius_all(7)
 	frame.set_border_width_all(1)
 	frame.shadow_size = 4
-	var index := GameManager.PLACES.find(place)
-	var cell := ATLAS.get_size() / Vector2(2, 3)
-	region = Rect2(Vector2(index % 2, floori(index / 2.0)) * cell + Vector2(3, 3), cell - Vector2(6, 6))
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_index_world.call_deferred()
 
@@ -42,33 +48,14 @@ func _index_world() -> void:
 			markers.append(item)
 
 func _target() -> String:
-	match GameManager.state.checkpoint_id:
-		"room":
-			if not GameManager.has_item("small_key"): return "Notebook"
-			if not GameManager.has_item("ticket"): return "LockedDrawer"
-			if not GameManager.has_item("phone"): return "Phone"
-			return "ApartmentDoor" if GameManager.has_item("photo") else "Photograph"
-		"hall": return "Downstairs"
-		"market": return "ShopExit"
-		"park":
-			if not GameManager.seen("I03.MARA"): return "Mara"
-			if GameManager.pending_park_task() == "I03.BOARD_TASK": return "Board"
-			if GameManager.pending_park_task() == "I03.WATER_TASK": return "Beds"
-			return "ParkExit" if GameManager.reflection_unlocked else "Swing"
-		"street":
-			if GameManager.seen("I06.CALL"): return "UnderpassEcho"
-			if GameManager.seen("I05.CAFE"): return "UnderpassEcho" if GameManager.seen("I06.ARROW") else "Payphone"
-			if GameManager.seen("I05.GLASS"): return "Napkin"
-			if GameManager.reflection_unlocked: return "ClosedCafe"
-			if GameManager.seen("I02.WARN") or player.position.x > 966: return "ParkGate"
-			return "BusStop"
-		"school": return "" if GameManager.seen("I06.CHILD") else "SchoolWindow"
-	return ""
+	if GameManager.objective_id == "I02.OBJECTIVE":
+		return "ParkGate" if player.position.x > 966 else "BusStop"
+	if GameManager.objective_id == "I06.PICKUP":
+		return "UnderpassEcho" if GameManager.seen("I06.ARROW") else "Payphone"
+	return TARGETS.get(GameManager.objective_id, "")
 
 func _project(point: Vector2) -> Vector2:
-	var area: Rect2 = BOUNDS[place]
-	var uv := ((point - area.position) / area.size).clamp(Vector2(0.04, 0.10), Vector2(0.96, 0.91))
-	return inset.position + uv * inset.size
+	return inset.position + point / world_size * inset.size
 
 func _process(_delta: float) -> void:
 	if visible and is_instance_valid(player):
@@ -83,23 +70,20 @@ func _draw() -> void:
 	draw_style_box(frame, Rect2(Vector2.ZERO, size))
 	draw_string(ink, Vector2(10, 15), GameManager.t("HUD.BLUE" if blue else "LOC." + place), HORIZONTAL_ALIGNMENT_LEFT, 85, 10, tint)
 	draw_line(Vector2(90, 6), Vector2(90, 16), Color("#7994a178"), 1)
-	if place == "room":
-		draw_texture_rect(APARTMENT, inset, false, Color(1.18, 1.20, 1.24))
-	else:
-		draw_texture_rect_region(ATLAS, inset, region, Color("#b7dcff") if blue else Color.WHITE)
-	draw_rect(inset, Color("#07111e28"))
+	draw_set_transform(inset.position, 0, inset.size / world_size)
+	var reveal := 0.0
+	if place == "street":
+		reveal = get_parent().get_parent().world_painter.reveal
+	WorldArt.background(self, place, reveal)
+	if place == "street":
+		WorldArt.car(self)
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(inset, Color("#07111e19"))
 	var target := _target()
 	var dest := Vector2.INF
 	for item in markers:
 		if not item.enabled: continue
-		var anchor := item.position
-		if place == "room":
-			match str(item.name):
-				"Phone": anchor = Vector2(743, 569)
-				"ApartmentDoor": anchor = Vector2(1225, 389)
-				"Notebook": anchor = Vector2(633, 380)
-				"LockedDrawer": anchor = Vector2(296, 175)
-		var p := _project(anchor)
+		var p := _project(ANCHORS.get(str(item.name), item.position))
 		if str(item.name) == target:
 			dest = p
 		elif str(item.name) in EXITS:
@@ -107,7 +91,7 @@ func _draw() -> void:
 			draw_rect(Rect2(p - Vector2(1.6, 1.6), Vector2(3.2, 3.2)), UI.PAPER, false, 1)
 		elif item.player_in_range:
 			draw_circle(p, 1.6, UI.PAPER)
-	var here := _project(player.position)
+	var here := _project(player.position).clamp(inset.position + Vector2(4, 4), inset.end - Vector2(4, 4))
 	if dest.is_finite():
 		var delta := dest - here
 		if delta.length() > 23:

@@ -29,8 +29,9 @@ const REWARDS := {
 	"I06.PASS1": {"world_flags": ["building_moved"]},
 	"I06.SCHOOL": {"world_flags": ["school_reached"]},
 }
-# Only irreversible beats need prerequisites. Optional discoveries can come in any order.
+# The same prerequisites drive world interactions, rewards and save replay.
 const NEEDS := {
+	"P02.TV": ["P01.WAKE"], "P03.BOOK": ["P02.TV"], "P02.PHOTO": ["P03.PHONE"],
 	"P03.DRAWER": ["P03.BOOK"], "P03.PHONE": ["P03.DRAWER"],
 	"P03.TITLE": ["P03.DRAWER", "P02.PHOTO", "P03.PHONE"],
 	"I01.CALL": ["I01.BOARD"], "I01.FEED_CAT": ["I01.FOOD"], "I01.FOLLOW": ["I01.FEED_CAT"],
@@ -39,8 +40,8 @@ const NEEDS := {
 	"I03.RING": ["I03.MARA"], "I03.WATER": ["I03.RING"], "I03.TEA": ["I03.MARA"],
 	"I04.SWING.FIRST": ["I03.MARA"], "I04.NAME": ["I04.SWING.FIRST"],
 	"I05.GLASS": ["I04.SWING.FIRST"], "I05.CAFE": ["I05.GLASS"],
-	"I06.CALL": ["I05.CAFE"], "I06.PASS1": ["I06.CALL"], "I06.PASS2": ["I06.PASS1"],
-	"I06.STAIRS": ["I06.PASS2"], "I06.SCHOOL": ["I06.STAIRS"],
+	"I06.ARROW": ["I05.CAFE"], "I06.CALL": ["I05.CAFE"], "I06.PASS1": ["I06.CALL"], "I06.PASS2": ["I06.PASS1"], "I06.MARKET": ["I06.PASS1"],
+	"I06.STAIRS": ["I06.PASS2"], "I06.SCHOOL": ["I06.STAIRS"], "I06.CHILD": ["I06.SCHOOL"],
 }
 
 var paused := false
@@ -48,6 +49,13 @@ var dialogue_active := false
 var reflection_active := false
 var current_scene_path := MENU
 var objective := ""
+var objective_id := ""
+# These temporary street changes are independent of the later story's loop_index.
+var crossing: int:
+	get:
+		if chapter_one_complete: return 0
+		if seen("I06.PASS2"): return 2
+		return 1 if seen("I06.PASS1") else 0
 var language := 0
 var still_mode := false
 var minimap_enabled := true
@@ -101,6 +109,7 @@ func reset_milestone_state() -> void:
 	current_scene_path = ROOM
 	arrival = ""
 	objective = ""
+	objective_id = ""
 	paused = false
 	dialogue_active = false
 	reflection_active = false
@@ -127,8 +136,12 @@ func prerequisites_met(id: String) -> bool:
 			return false
 	return true
 
-func apply_event(id: String, branch := "") -> bool:
-	if seen(id) or not prerequisites_met(id):
+func apply_event(id: String, branch := "", restoring := false) -> bool:
+	# In 0.0.5 the photograph could already be in a save before the first message.
+	var early_photo := restoring and id == "P02.PHOTO" and seen("P01.WAKE")
+	if not restoring and id == "I04.SWING.FIRST" and not pending_park_task().is_empty():
+		return false
+	if seen(id) or (not early_photo and not prerequisites_met(id)):
 		return false
 	if id.begins_with("I") and not seen("P03.TITLE"):
 		return false
@@ -189,7 +202,7 @@ func refresh_objective() -> void:
 		target = "P03.OPEN"
 		if seen("P03.DRAWER"):
 			target = "P03.READ" if not seen("P03.PHONE") else ("P03.EXIT" if has_item("photo") else "P03.TAKE")
-	elif seen("P02.TV") or has_item("photo") or seen("P03.TRY"):
+	elif seen("P02.TV"):
 		beat = "P02"
 		target = "P02.OBJECTIVE"
 	state.scene_id = beat
@@ -200,10 +213,13 @@ func refresh_objective() -> void:
 	elif state.checkpoint_id == "park":
 		if not pending_park_task().is_empty():
 			target = pending_park_task()
-		elif reflection_unlocked and not seen("I05.CAFE"):
-			target = "I04.LEAVE_PARK"
+		elif reflection_unlocked:
+			target = "I04.LEAVE_PARK" if not seen("I05.CAFE") else "I03.RETURN"
 	elif state.checkpoint_id == "street" and seen("I02.WARN") and not reflection_unlocked:
 		target = "I03.GATE"
+	if state.checkpoint_id == "street" and chapter_one_complete and not seen("I06.CHILD"):
+		target = "I06.RETURN"
+	objective_id = target
 	set_objective(t(target))
 
 func set_objective(value: String) -> void:
@@ -211,7 +227,16 @@ func set_objective(value: String) -> void:
 		objective = value
 		objective_changed.emit(value)
 
+func can_enter(place: String) -> bool:
+	if place == "room": return not seen("P03.TITLE")
+	if not seen("P03.TITLE"): return false
+	if place == "school": return chapter_one_complete
+	if place == "park": return seen("I02.WARN") and crossing != 2
+	return place in ["street", "market", "hall"]
+
 func travel(place: String, from := "") -> void:
+	if not can_enter(place):
+		return
 	resume_position = Vector2.INF
 	arrival = from
 	state.checkpoint_id = place

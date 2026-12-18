@@ -23,9 +23,9 @@ Mevcut `scripts/player.gd`, `scripts/hud.gd`, `scripts/save_system.gd` ve `scrip
 
 ## Sahne ve kayıt kararları
 
-- Prologdaki fotoğraf mevcut sehpa çiziminde kaldı. Çekmece komodinde. Salonun ortasından yürümek veya televizyona yaklaşmak tek seferlik ekran olayını tetikler.
+- v0.0.6 ile ana ipuçları sırayla açılıyor. Salondan geçmek veya televizyona yaklaşmak ekran olayını tetikler. Ardından defter, komodin çekmecesi, telefon, sehpadaki fotoğraf ve kapı gelir. Önceki sürümde fotoğrafı erken alan oyuncu onu korur.
 - Çekmece açıldığında ev anahtarı ve bilet birlikte kaydedilir. Salıncak anısı bittiğinde isim ve mavi odak da tek işlemde kaydedilir. Salıncak anısının tekrarında eşya ve anı sayıları değişmez.
-- Kediye mama vermek için paketi bırakıp geri çekilmek gerekir. Kedi güveni, banka yardım, sulama ve ortak çay ayrı olaylardır. İkisi günlükte park çizimini, dördü isteğe bağlı kahve sohbetini açar. Bu olayların hiçbiri okula gitmek için gerekli değildir.
+- Kediye mama vermek için paketi bırakıp geri çekilmek gerekir. Kedi güveni, bankı onarma, sulama ve ortak çay ayrı olaylardır. İkisi günlükte park çizimini, dördü isteğe bağlı kahve sohbetini açar. Mara’ya yardımı ertelemek mümkündür. Tahtayı tutmayı kabul eden veya hortum halkasını alan oyuncu önce o işi tamamlar.
 - Kulübenin ilk zili kafeden duyulur. Son iki zil oyuncu kulübenin yakınındayken sayılır. Normal yürüme süresi erken cevap seçeneğini tüketmez. Kulübeyi atlayan oyuncu okul yönünü arızalı anonstan alır.
 - I06 sonunda eski sokak düzeni geri gelir. Oyuncu okulu tekrar inceleyebilir. II01'e geçiş ve sonraki bölümlerin koşulları henüz uygulanmadı.
 - Eski kayıtların ilk sürümdeki telefon ve parça bilgileri yeni ön koşullara dönüştürülür. Bitmiş birinci bölüm okul eşiğine bağlanır. İsteğe bağlı banka yardım ve sulama kendiliğinden verilmez. Sahne adı, hedef metni veya geçici menü kilidi dosyadan doğrudan yüklenmez.

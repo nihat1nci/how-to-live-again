@@ -3,12 +3,12 @@
 ## Supported versions
 
 Only the latest tagged release receives security fixes. The current release is
-`v0.0.5`. Older releases are unsupported. Update to the latest release before
+`v0.0.6`. Older releases are unsupported. Update to the latest release before
 reporting an issue whenever possible.
 
 | Version | Security updates |
 | --- | --- |
-| Latest release (`v0.0.5`) | Supported |
+| Latest release (`v0.0.6`) | Supported |
 | Older releases | Not supported |
 
 ## Reporting a vulnerability

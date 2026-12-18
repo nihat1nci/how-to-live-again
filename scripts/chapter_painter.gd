@@ -1,10 +1,10 @@
 extends "res://scripts/atmosphere.gd"
 
-const ART := preload("res://assets/art/chapter_one.png")
-const GARDEN := preload("res://assets/art/garden.png")
+const WorldArt := preload("res://scripts/world_art.gd")
+const ART := WorldArt.ART
+const GARDEN := WorldArt.GARDEN
 const TABBY := preload("res://assets/art/tabby.png")
 const UI := preload("res://scripts/night_ui.gd")
-const CELLS := {"hall": Vector2.ZERO, "market": Vector2.RIGHT, "park": Vector2.DOWN, "school": Vector2.ONE}
 const PEOPLE := preload("res://assets/art/people_and_car.png")
 const ENCOUNTERS := preload("res://assets/art/encounters.png")
 var place := "hall"
@@ -37,14 +37,9 @@ func feed_cat() -> void:
 	walk.tween_callback(func(): feeding = false)
 
 func _draw() -> void:
-	if place == "park":
-		draw_texture_rect(GARDEN, Rect2(0, 0, 960, 540), false)
-		_park()
-		return
-	var cell := ART.get_size() / 2
-	var region := Rect2(CELLS[place] * cell + Vector2(2, 2), cell - Vector2(4, 4))
-	draw_texture_rect_region(ART, Rect2(0, 0, 960, 540), region)
+	WorldArt.background(self, place)
 	match place:
+		"park": _park()
 		"hall":
 			_exit(837, 445, "MAP.OUT", false)
 			light(Vector2(194, 310), Vector2(90, 205), Color("#ffc77b", 0.16))
@@ -60,7 +55,12 @@ func _draw() -> void:
 				draw_texture_rect_region(TABBY, Rect2(405, 388, 34, 21), Rect2(929, 1042, 221, 140), Color("#e1d7bf"))
 			if not GameManager.seen("I01.FOLLOW"):
 				_cat(Vector2(cat_x, 404))
-			light(Vector2(504, 34), Vector2(366, 145), Color("#c4f6fc", 0.12))
+			if GameManager.crossing > 0:
+				light(Vector2(125, 238), Vector2(180, 233), Color("#69baca", 0.21))
+				light(Vector2(135, 398), Vector2(137, 65), Color("#679db4", 0.13))
+				light(Vector2(876, 369), Vector2(127, 138), Color("#c68955", 0.13))
+			else:
+				light(Vector2(504, 34), Vector2(366, 145), Color("#c4f6fc", 0.12))
 		"school": _school()
 
 func _exit(x: int, y: int, key: String, left: bool) -> void:
@@ -81,7 +81,8 @@ func _cat(p: Vector2) -> void:
 	light(p + Vector2(0, 1), Vector2(37, 8), Color("#050e18ed"))
 	var dip := sin(clock * 8.0) * 0.75 if eating and not GameManager.still_mode else 0.0
 	draw_set_transform(p, 0, Vector2(-1 if cat_right else 1, 1))
-	draw_texture_rect_region(TABBY, Rect2(-34, -54 + dip, 68, 55 - dip), source, Color("#f0e7d7"))
+	var tint := Color("#98acbc") if GameManager.crossing > 0 else Color("#f0e7d7")
+	draw_texture_rect_region(TABBY, Rect2(-34, -54 + dip, 68, 55 - dip), source, tint)
 	draw_set_transform(Vector2.ZERO)
 
 func _park() -> void:

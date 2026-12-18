@@ -14,7 +14,11 @@ The background illustrations and sprite sheets were generated for HOW TO LIVE AG
 | `assets/art/garden.png` | 1672 × 941 | Park with the cart, tea, bench, tap and swing at 960 × 540 |
 | `assets/art/passage.png` | 1870 × 841 | Alternate street with footprints and stairs revealed in blue focus |
 | `assets/art/tabby.png` | 1254 × 1254 | Six walking poses, two lowered poses and a bowl |
-| `assets/art/atlas.png` | 1536 × 1024 | Six panels in the order of `GameManager.PLACES`. The apartment bypasses the atlas. |
+| `assets/art/atlas.png` | 1536 × 1024 | Previous map atlas, retained for reference. All six maps now use the world paintings. |
+| `assets/art/reach.png` | 1536 × 1024 | Four side-facing poses per row, chest height above and waist height below. Mirror for the left side. |
+| `assets/art/overgrown.png` | 1254 × 1254 | The same sedan years later. Open door above, closed below. |
+| `assets/art/crossing.png` | 1870 × 841 | First crossing, with the apartment beside the shelter, an overgrown wall and the darkened market. |
+| `assets/art/lost.png` | 1870 × 841 | Second crossing, with the park replaced by a brick building. The stair reveal only covers the eastern end. |
 | `assets/art/street.png` | 1870 × 841 | Original street illustration retained for reference |
 | `assets/art/market_open.png` | 1870 × 841 | Street with an open shop entrance at 1600 × 720 world units. Blue focus changes only the eastern passage. |
 | `assets/art/chapter_one.png` | 1672 × 941 | Hallway, shop, park and school in four regions |
@@ -34,6 +38,6 @@ Each location has a world-space height in `figure.gd`. The player's 18 × 24 con
 
 The first-person opening uses two illustrations. After the second view the apartment camera pulls back from the bed to show the entire room. Skipping the opening or enabling reduced motion bypasses camera travel. Obstacles use the furniture footprints, and interaction areas extend to the floor in front of them. The street camera scrolls horizontally. The top edge of the sidewalk starts at world y = 472.
 
-Both locations draw light falloff from a shared radial gradient. Rain uses a single drawing node with two depths and pavement ripples. Reflection reveals footprints and an illuminated stairwell. The saved chapter flag restores the lit windows on Continue.
+All locations draw light falloff from a shared radial gradient. Rain uses one drawing node with depth-dependent speed, drift and impact rings. Still mode freezes rain and omits reach animation. Blue focus reveals footprints and an illuminated stairwell. The saved chapter flag restores the lit windows on Continue.
 
 When replacing a painting, check the corresponding painter, collision rectangles and interaction areas together. Run the progression test and inspect the details in a rendered window.

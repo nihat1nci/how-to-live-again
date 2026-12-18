@@ -1,5 +1,38 @@
 # Geliştirme durumu
 
+## 18 Aralık 2026 · v0.0.6 · Hikâye sırası ve sokak döngüleri
+
+Ana hikâye Prolog ve Bölüm I’i kapsıyor. İlk eksik sahne **II01 · İlk yoklama**. Bu sürümde yeni bölüm açılmıyor.
+
+### Yeni oyunda deneme sırası
+
+1. **Daire** — Televizyonun yanına git veya salonun ortasından geç. Konuşma bittikten sonra sehpadaki defteri aç. Küçük anahtarla yatağın yanındaki komodini aç. Ev anahtarıyla bileti al. Kanepenin yanındaki telefonda mesajı oku. Sehpadan fotoğrafı alıp sağdaki kapıdan çık.
+2. **Koridor ve sokak** — Koridorun sağından çık. Durakta veya park girişinde şemsiyeli adamla konuş. Panodaki numara, market, kedi ve araba isteğe bağlı. Kedinin peşinden gitmek için mamayı bırakıp geri çekil ve yemesini bekle.
+3. **Park** — Mara’yla konuş. Yardımı ertelersen doğrudan salıncağa gidebilirsin. Yardımı kabul edersen bankın sağ ucunu tut. Arabadan hortum halkasını alırsan sağdaki musluğa tak. Zincire dokun. Anı bitince mavi odak açılır.
+4. **Kafe** — Parktan sola çık. Kafenin önünde Q ile mavi odağı aç. E ile önce camın solundaki halkayı, sonra sağdaki peçeteyi incele.
+5. **Telefon** — Soldaki kulübeyi hemen açabilir, yanında üç zili bekleyebilir veya doğrudan sağdaki altgeçide yürüyebilirsin. Son yolda okul yönünü anons verir.
+6. **İlk geçiş** — Durağın yanındaki 7 numaralı kapıya, marketin içine ve arabanın kapısına bak. Marketin ışıkları sönmüş, araba sarmaşıklarla kaplanmış olmalı. Market ve koridor çıkışları doğru noktaya dönmeli. Kaydedip yükleyince aynı sokak görünmeli.
+7. **İkinci geçiş** — Sağdaki altgeçide tekrar gir. Parkın yerinde bina olmalı ve yağmur yukarı akmalı. Altgeçidin önünde Q ile mavi odağı açıp E ile sudaki yansımayı incele. Merdiven görünür olunca E ile çık. Okul penceresi Bölüm I’i bitirir. Sokağa geri dönünce park ve normal yağmur geri gelir.
+
+### Doğrulama
+
+- Godot 4.8 ile açılış, ana menü ve oynanış akışı geçti. Arayüz ve kayıt testinde 397 kontrol geçti. İlerleme testinde 30, 60 ve 120 FPS’de ayrı ayrı 581 kontrol geçti. Sadece klavyeyle yürüyüş testi 17 etkileşimde okul penceresine ulaştı.
+- Eski kayıtların fotoğrafı ve anahtarı korundu. Erken ve uzaktan tıklama, silmeden vazgeçme, bozuk kayıtla yedeğini silme, boşalan yuvaya yeniden yazma, otomatik kaydı silme ve bir sonraki olayda yeniden oluşturma test edildi. Testler ayrı bir kayıt dizininde çalıştı.
+- Altı mekânın mini haritası, döngünün iki sokak görünümü, karanlık market, el uzatma kareleri ve silme onayı Godot görüntülerinde kontrol edildi. Yağmur yönü, sıçramalar ve sabit görüntü ayarı otomatik olarak sınandı.
+
+### Önerilen sonraki sürümler
+
+| Sürüm | Sahne ve oynanış | Tamamlanma ölçütü |
+| --- | --- | --- |
+| v0.0.7 | II01–II02 · İlk yoklama ve Maçın sonu | İmzalı kâğıt, çocuğun üç yanıtı ve maçı atlama seçeneği aynı rotada ilerler. |
+| v0.0.8 | II03–II04 · Zemini olmayan sınıf ve Haritanın iki sahibi | Sınıf maketi, çift taraflı harita, kitap ve günlük ipuçları kayıtla geri gelir. |
+| v0.0.9 | II05–II07 · Tatil listesi, Noah’ın sol eli ve Kaybeden kahve alır | Yeşil bağlantı, ilk müzik şeridi ve atkı eşleşmesi hastane geçişini hazırlar. |
+| v0.1.0 | Prolog ile ilk iki bölümün birlikte testi | Baştan sona oynanış ve eski kayıtlardan devam doğrulanır. |
+| v0.2.0 | Bölüm III · Kaybettiklerimiz | Hastane, Noah, peron ve 03.17 rotaları tamamlanır. |
+| v0.3.0 | Bölüm IV · Geçmişi Serbest Bırakmak | Arşiv ve köprü kararları ayrı ayrı kaydedilir. |
+| v0.4.0 | Bölüm V · Yeniden Yaşamayı Öğrenmek | Dört ana final ve gizli final ayrı testlerle doğrulanır. |
+| v1.0.0 | Yayın adayı sonrası tam sürüm | Dil, erişilebilirlik, kayıt geçişi ve Windows paket testleri tamamlanır. |
+
 ## 18 Aralık 2026 · v0.0.5 · Oynanış düzeltmeleri
 
 - Prolog ve Bölüm I’in Türkçe ve İngilizce metinleri yeniden düzenlendi. Açılışta karakter kendi sesini televizyondan duyuyor. Defterde çizimlerden faturalara geçiş, durak ve park kapısındaki karşılaşmalar, Mara’nın adını sorması ve salıncak anısı birbirine bağlandı.

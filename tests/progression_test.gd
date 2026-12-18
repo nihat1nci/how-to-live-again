@@ -91,6 +91,8 @@ func _play_route(route: String) -> void:
 	_expect(room.player.can_move and GameManager.objective == GameManager.t("P01.OBJECTIVE"), "wake releases movement")
 	_expect(room.hud.tip_key in ["HUD.HELP", "HUD.PAD"] and room.hud.tip_seconds > 0, "short guide appears after waking or skipping")
 	_expect(not GameManager.t("J.START").contains("Elias"), "name withheld before swing")
+	_expect(room.hud.minimap._target() == "Television" and not room.get_node("Notebook").enabled, "TV is the first required interaction")
+	_expect(not GameManager.apply_event("I06.CHILD") and not GameManager.can_enter("park"), "prelude cannot bypass the city")
 	if explore:
 		await _check_steps(room.player, "wood_0")
 		await _walk_into_wall(room.player, Vector2(1100, 390), "move_right")
@@ -100,7 +102,7 @@ func _play_route(route: String) -> void:
 		_finish_dialogue(room.hud)
 		await _use_at(room, "LockedDrawer", Vector2(296, 244))
 		_expect(not GameManager.has_item("house_key"), "no early drawer reward")
-		await _use_at(room, "Phone", Vector2(652, 542))
+		await _blocked(room, "Phone", Vector2(652, 542))
 		_expect(not GameManager.has_item("phone"), "no early message")
 		await _use_at(room, "Mirror", Vector2(406, 248))
 		await _use_at(room, "Mirror", Vector2(406, 248))
@@ -116,8 +118,9 @@ func _play_route(route: String) -> void:
 		room.player.position = Vector2(770, 276)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_expect(GameManager.seen("P02.TV"), "crossing the room wakes the television")
+		_expect(GameManager.dialogue_active and not GameManager.seen("P02.TV"), "crossing triggers the TV without committing unread lines")
 		_finish_dialogue(room.hud)
+		_expect(GameManager.seen("P02.TV"), "finished TV lines unlock the notebook")
 		await _use_at(room, "FrozenClock", Vector2(532, 196))
 		await _use_at(room, "Window", Vector2(690, 198))
 		await _use_at(room, "Television", Vector2(786, 274))
@@ -129,7 +132,13 @@ func _play_route(route: String) -> void:
 			_interact()
 			_expect(room.hud.dialogue_label.text == GameManager.t("P02.PRINT"), "silent still mode uses the handprint")
 			_finish_dialogue(room.hud)
-		await _use_at(room, "Photograph", Vector2(530, 449))
+		await _blocked(room, "Photograph", Vector2(530, 449))
+		await _blocked(room, "Notebook", Vector2(633, 450))
+		room.player.position = Vector2(770, 276)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_finish_dialogue(room.hud)
+	_expect(room.hud.minimap._target() == "Notebook" and not room.get_node("Photograph").enabled, "TV leads to book before photo")
 	await _use_at(room, "Notebook", Vector2(633, 450))
 	_expect(GameManager.has_item("small_key") and not GameManager.is_exit_puzzle_complete(), "distinct keys")
 	await _use_at(room, "LockedDrawer", Vector2(296, 244))
@@ -143,9 +152,9 @@ func _play_route(route: String) -> void:
 	_action("journal")
 	_expect(room.hud.journal.visible and "P03.PHONE" in room.hud.journal.entries, "first message remains in the journal")
 	_action("journal")
+	_expect(not GameManager.is_exit_puzzle_complete() and room.hud.minimap._target() == "Photograph", "message leads to photo")
+	await _use_at(room, "Photograph", Vector2(530, 449))
 	if explore:
-		_expect(not GameManager.is_exit_puzzle_complete(), "missed photo is required")
-		await _use_at(room, "Photograph", Vector2(530, 449))
 		await _continue_from_menu()
 		room = get_tree().current_scene
 		_expect(room.player.can_move and not room.black_overlay.visible, "continue skips opening")
@@ -162,6 +171,9 @@ func _play_route(route: String) -> void:
 		await _use_at(city, "Noticeboard", Vector2(891, 394))
 		_expect(GameManager.has_item("number"), "board provides number")
 	city = await _move_to(city, "Downstairs", Vector2(890, 464), "street")
+	_expect(not city.get_node("ClosedCafe").enabled and not city.get_node("Napkin").enabled and not city.get_node("Payphone").enabled and not city.get_node("UnderpassEcho").enabled, "street clues wait for their story beats")
+	await _blocked(city, "UnderpassEcho", Vector2(1518, 537))
+	await _blocked(city, "Payphone", Vector2(296, 523))
 	if explore:
 		await _check_steps(city.player, "wet_0")
 		await _walk_into_wall(city.player, Vector2(50, 550), "move_up")
@@ -205,7 +217,7 @@ func _play_route(route: String) -> void:
 	_finish_dialogue(city.hud)
 	_expect(GameManager.state.choices.get("I02.WARN") == ("bus" if explore else "park"), "branch and warning persist")
 	city = await _move_to(city, "ParkGate", Vector2(1081, 534), "park")
-	await _use_at(city, "Swing", Vector2(803, 421))
+	await _blocked(city, "Swing", Vector2(803, 421))
 	_expect(not GameManager.reflection_unlocked, "swing requires meeting Mara")
 	await _use_at(city, "Mara", Vector2(356, 426))
 	_expect(city.hud.choice_active and city.hud.choice_label.text == GameManager.t("I03.OFFER"), "Mara offers optional help after the introduction")
@@ -213,20 +225,24 @@ func _play_route(route: String) -> void:
 		city.hud._on_choice_one_pressed()
 		_finish_dialogue(city.hud)
 		_expect(city.hud.minimap._target() == "Board" and GameManager.objective == GameManager.t("I03.BOARD_TASK"), "accepted bench task matches the map")
+		await _blocked(city, "Swing", Vector2(803, 421))
+		await _use_at(city, "Board", Vector2(475, 428))
+		_expect(city.get_node("Swing").enabled and GameManager.life_count() == 1, "keeping the promise releases the swing")
 	else:
 		city.hud._on_choice_two_pressed()
 	if explore:
 		await _use_at(city, "Board", Vector2(475, 428))
 		await _use_at(city, "Cart", Vector2(124, 409))
 		_expect(city.hud.minimap._target() == "Beds" and GameManager.objective == GameManager.t("I03.WATER_TASK"), "map guides the coupling to the tap")
+		await _blocked(city, "Swing", Vector2(803, 421))
 		await _use_at(city, "Beds", Vector2(630, 422))
 		_expect(city.hud.minimap._target() == "Swing" and GameManager.pending_park_task().is_empty(), "return to swing after optional chores")
 		await _use_at(city, "Tea", Vector2(245, 424))
 		await _use_at(city, "Tea", Vector2(245, 424))
 		_expect(GameManager.life_count() == 4 and city.get_node("Coffee").enabled, "four unique activities")
 		await _use_at(city, "Coffee", Vector2(555, 466))
-	else:
-		_expect(GameManager.life_count() == 0, "optional actions are not gates")
+	elif route == "announcement":
+		_expect(GameManager.life_count() == 0, "declining optional help leaves the main route open")
 	await _at(city, "Swing", Vector2(805, 431))
 	_interact()
 	_expect(city.memory and not city.player.can_move and Sound.memory_active, "memory locks input and lowers rain")
@@ -273,7 +289,7 @@ func _play_route(route: String) -> void:
 	await _use_at(city, "ClosedCafe", Vector2(1309, 518))
 	_expect(not GameManager.seen("I05.GLASS"), "blue focus required")
 	_blue(explore)
-	await _use_at(city, "Napkin", Vector2(1403, 517))
+	await _blocked(city, "Napkin", Vector2(1403, 517))
 	_expect(not GameManager.seen("I05.CAFE"), "phone before napkin")
 	await _use_at(city, "ClosedCafe", Vector2(1308, 515))
 	await _use_at(city, "Napkin", Vector2(1403, 517))
@@ -290,8 +306,22 @@ func _play_route(route: String) -> void:
 	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
 	_expect(GameManager.state.choices.get("I06.CALL") == route, "phone route " + route)
 	_expect(GameManager.seen("I06.PASS1") and GameManager.seen("I01.CAR") == explore, "first crossing keeps car state")
+	_expect(GameManager.crossing == 1 and city.get_node("HallDoor").position.x == 944 and city.get_node("ParkGate").enabled, "first crossing moves the building while keeping the park")
+	_expect(not city.get_node("Payphone").enabled and not city.get_node("Napkin").enabled, "finished clues cannot restart")
+	if explore:
+		city = await _move_to(city, "ConvenienceStore", Vector2(485, 512), "market")
+		_expect(GameManager.seen("I06.MARKET") and GameManager.crossing == 1 and city.hud.dialogue_active, "market reacts to the passing years")
+		_finish_dialogue(city.hud)
+		city = await _move_to(city, "ShopExit", Vector2(900, 431), "street")
+		city = await _move_to(city, "HallDoor", Vector2(946, 516), "hall")
+		city = await _move_to(city, "Downstairs", Vector2(890, 465), "street")
+		_expect(absf(city.player.position.x - 944) < 2, "return uses moved entrance")
+		await _continue_from_menu()
+		city = get_tree().current_scene
+		_expect(GameManager.crossing == 1 and GameManager.seen("I01.CAR") and city.player.position.x == 752, "restore keeps the aged car and first crossing position")
 	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
 	_expect(city.rain.reverse and not city.get_node("ParkGate").enabled and not GameManager.reflection_active, "second crossing hides park and reverses rain")
+	_expect(GameManager.crossing == 2 and not GameManager.can_enter("park"), "second crossing closes the park at the travel layer")
 	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
 	_expect(not GameManager.seen("I06.STAIRS"), "side stairs require reflection")
 	_blue(not explore)
@@ -310,7 +340,7 @@ func _play_route(route: String) -> void:
 	city = get_tree().current_scene
 	_expect(city.place == "school" and not city.hud.dialogue_active and not GameManager.reflection_active, "Continue restores school without replay")
 	city = await _move_to(city, "SchoolExit", Vector2(130, 430), "street")
-	_expect(city.get_node("ParkGate").enabled and not city.rain.reverse, "normal map restored")
+	_expect(city.get_node("ParkGate").enabled and not city.rain.reverse and GameManager.crossing == 0 and city.hud.minimap._target().is_empty(), "normal map restored without a stale objective")
 	city.hud._on_main_menu_pressed()
 	await get_tree().scene_changed
 
@@ -340,6 +370,9 @@ func _move_to(city: Node, id: String, point: Vector2, destination: String) -> No
 	await get_tree().scene_changed
 	var next := get_tree().current_scene
 	_expect(next.place == destination, "travel to " + destination)
+	var map: Control = next.hud.minimap
+	var bounds := Vector2(1600, 720) if destination == "street" else Vector2(960, 540)
+	_expect(map.world_size == bounds and map._project(bounds * 0.5) == map.inset.get_center() and map._project(bounds) == map.inset.end, "uncropped world projection for " + destination)
 	return next
 
 func _at(location: Node, target: String, point: Vector2) -> void:
@@ -348,6 +381,20 @@ func _at(location: Node, target: String, point: Vector2) -> void:
 		await get_tree().physics_frame
 	_expect(location.get_node(target).player_in_range, target + " is in range")
 	_expect(location.player._nearest() == location.get_node(target), target + " is the selected interaction")
+
+func _blocked(location: Node, target: String, point: Vector2) -> void:
+	location.player.position = point
+	for frame in 3:
+		await get_tree().physics_frame
+	var item: Interactable = location.get_node(target)
+	_expect(item.player_in_range and not item.enabled and location.player._nearest() != item, target + " is gated even in reach")
+	var before := GameManager.state.duplicate(true)
+	item.try_interact()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	item._on_input_event(get_viewport(), click, 0)
+	_expect(not GameManager.dialogue_active and GameManager.state == before, target + " rejects key and mouse without rewards")
 
 func _use_at(location: Node, target: String, point: Vector2) -> void:
 	await _at(location, target, point)
@@ -425,6 +472,11 @@ func _check_story_migration() -> void:
 	_write_fixture(JSON.stringify(data))
 	_expect(SaveSystem.load_game() and GameManager.state.checkpoint_id == "room", "impossible school checkpoint rolls back")
 	_expect(GameManager.state.inventory == ["small_key"] and not GameManager.reflection_unlocked, "replay reconstructs one key and drops illegal awards")
+	data.seen_events = ["P01.WAKE", "P02.PHOTO", "P03.BOOK", "P03.DRAWER", "P03.PHONE", "P03.TITLE"]
+	data.checkpoint_id = "park"
+	_write_fixture(JSON.stringify(data))
+	_expect(SaveSystem.load_game() and GameManager.has_item("photo") and GameManager.seen("P02.TV") and GameManager.seen("P03.TITLE"), "0.0.5 early photo and missed television migrate without losing progress")
+	_expect(GameManager.state.checkpoint_id == "street", "loading cannot put the player in the park before the stranger")
 
 func _write_fixture(value: String) -> void:
 	var file := FileAccess.open(test_path, FileAccess.WRITE)

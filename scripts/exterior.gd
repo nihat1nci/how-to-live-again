@@ -79,13 +79,21 @@ func _wall(id: String, bounds: Rect2) -> void:
 func _setup_player(outside: bool) -> void:
 	player = PlayerScene.instantiate()
 	player.figure.wet_street = outside
+	if place == "market" and GameManager.crossing > 0:
+		player.figure.modulate = Color("#9eb2c7")
 	add_child(player)
 	if place != "street":
 		player.position = SPAWNS[place]
 		if place == "hall" and GameManager.arrival == "street":
 			player.position.x = 824
 		return
-	player.position = Vector2(RETURNS.get(GameManager.arrival, 107), 551)
+	var street_x: float = RETURNS.get(GameManager.arrival, 107)
+	if GameManager.crossing > 0:
+		if GameManager.arrival == "hall":
+			street_x = 944
+		elif GameManager.arrival.is_empty():
+			street_x = 752 if GameManager.crossing == 1 else 1453
+	player.position = Vector2(street_x, 551)
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, -190)
 	camera.zoom = Vector2(0.75, 0.75)
@@ -109,17 +117,17 @@ func _zone(id: String, x: float, width: float, key: String, action: Callable, y 
 	shape.shape = RectangleShape2D.new()
 	shape.shape.size = Vector2(width, height)
 	area.add_child(shape)
-	area.interacted.connect(_act.bind(action))
+	area.interacted.connect(_act.bind(area, action))
 	add_child(area)
 
-func _act(action: Callable) -> void:
-	if travelling or not player.can_move or GameManager.dialogue_active or GameManager.paused:
+func _act(item: Interactable, action: Callable) -> void:
+	if not item.enabled or travelling or not player.can_move or GameManager.dialogue_active or GameManager.paused:
 		return
-	player.play_interaction_animation()
+	player.play_interaction_animation(item)
 	action.call()
 
 func _go(next: String) -> void:
-	if travelling:
+	if travelling or not GameManager.can_enter(next):
 		return
 	travelling = true
 	player.can_move = false
@@ -130,14 +138,18 @@ func _refresh() -> void:
 	hud.clear_tip()
 	match place:
 		"street":
-			var moved := GameManager.seen("I06.PASS1") and not GameManager.chapter_one_complete
-			var lost := GameManager.seen("I06.PASS2") and not GameManager.chapter_one_complete
+			var moved := GameManager.crossing > 0
+			var lost := GameManager.crossing == 2
+			$ClosedCafe.enabled = GameManager.prerequisites_met("I05.GLASS") and not GameManager.seen("I05.GLASS")
+			$Napkin.enabled = GameManager.prerequisites_met("I05.CAFE") and not GameManager.seen("I05.CAFE")
+			$Payphone.enabled = GameManager.prerequisites_met("I06.CALL") and not GameManager.seen("I06.CALL")
+			$UnderpassEcho.enabled = GameManager.seen("I05.CAFE")
+			world_painter.car.queue_redraw()
 			$HallDoor.position.x = 944 if moved else 105
 			$ParkGate.enabled = not lost
 			$BusStop.prompt_text = "ACT.BUS" if GameManager.seen("I02.WARN") else "ACT.TALK"
-			$UnderpassEcho.prompt_text = "ACT.STAIRS" if GameManager.seen("I06.STAIRS") else ("ACT.WATER" if lost else "ACT.CROSS")
-			$Napkin.enabled = GameManager.reflection_unlocked
-			if GameManager.reflection_unlocked and not GameManager.seen("I06.STAIRS"):
+			$UnderpassEcho.prompt_text = "ACT.RETURN" if GameManager.chapter_one_complete else ("ACT.STAIRS" if GameManager.seen("I06.STAIRS") else ("ACT.WATER" if lost else "ACT.CROSS"))
+			if GameManager.reflection_unlocked and (not GameManager.seen("I05.CAFE") or (lost and not GameManager.seen("I06.STAIRS"))):
 				hud.show_tip("I04.HINT")
 			world_painter.stranger.visible = not GameManager.seen("I02.WARN")
 			rain.reverse = lost
@@ -150,12 +162,14 @@ func _refresh() -> void:
 			$Swing.prompt_text = "ACT.REPLAY" if GameManager.reflection_unlocked else "ACT.SWING"
 			$Coffee.enabled = GameManager.life_count() >= 4
 			var met := GameManager.seen("I03.MARA")
+			var task := GameManager.pending_park_task()
+			$Swing.enabled = met and task.is_empty()
 			$Board.enabled = met and not GameManager.seen("I03.BENCH")
-			$Cart.enabled = met and not GameManager.has_item("coupling")
+			$Cart.enabled = met and task != "I03.BOARD_TASK" and not GameManager.has_item("coupling")
 			$Tea.enabled = met
-			$Beds.enabled = met
+			$Beds.enabled = met and task != "I03.BOARD_TASK"
 			$Beds.prompt_text = "ACT.WET_BEDS" if GameManager.seen("I03.WATER") else ("ACT.WATER_BEDS" if GameManager.has_item("coupling") else "ACT.BEDS")
-			if GameManager.reflection_unlocked:
+			if GameManager.reflection_unlocked and not GameManager.seen("I05.CAFE"):
 				hud.show_tip("I04.HINT")
 
 func _process(delta: float) -> void:
@@ -210,6 +224,8 @@ func _market() -> void:
 	_zone("ShopExit", 900, 90, "HUD.STREET", _go.bind("street"), 373, 245)
 	_zone("Checkout", 657, 190, "ACT.TILL", _checkout)
 	_zone("StrayCat", 361, 136, "ACT.CAT", _cat, 404, 134)
+	if GameManager.crossing > 0 and GameManager.record("I06.MARKET"):
+		hud.say(["I06.DARK"])
 	if GameManager.seen("I01.FOOD"):
 		feed_origin = Vector2(361, 420)
 		if GameManager.seen("I01.FEED_CAT"):
@@ -383,8 +399,8 @@ func _tea() -> void:
 	_refresh()
 
 func _swing() -> void:
-	if not GameManager.seen("I03.MARA"):
-		hud.say(["I04.INSPECT"])
+	if not $Swing.enabled:
+		return
 	elif GameManager.reflection_unlocked:
 		hud.ask("I04.RECALL", "I04.NOTES", "I04.REPLAY", _recall)
 	else:
@@ -435,14 +451,18 @@ func _glass(right: bool) -> void:
 		if right:
 			hud.say(["I05.FIRST"])
 			return
-		GameManager.record("I05.GLASS")
 		hud.memory_frame(2)
-		hud.say(["I05.GLASS", "I05.DREAM", "I05.DAY", "I05.SOMEDAY", "I05.WORK", "I05.BUSY"], hud.memory_frame.bind(-1))
+		hud.say(["I05.GLASS", "I05.DREAM", "I05.DAY", "I05.SOMEDAY", "I05.WORK", "I05.BUSY"], _glass_done)
 	elif not right:
 		hud.say(["I05.NEXT"])
 	else:
 		hud.memory_frame(3)
 		hud.say(["I05.NAPKIN", "I05.COUNTER", "I05.READ", "I05.BIRD", "I05.REFLECTION", "I05.RING"], _cafe_done)
+
+func _glass_done() -> void:
+	hud.memory_frame(-1)
+	GameManager.record("I05.GLASS")
+	_refresh()
 
 func _cafe_done() -> void:
 	hud.memory_frame(-1)
@@ -457,8 +477,11 @@ func _payphone() -> void:
 	world_painter.rings = 0
 	if rings >= 3:
 		lines.push_front("I06.WAIT")
-	GameManager.record("I06.CALL", "wait" if rings >= 3 else "answer")
-	hud.say(lines)
+	hud.say(lines, _call_done.bind("wait" if rings >= 3 else "answer"))
+
+func _call_done(branch: String) -> void:
+	GameManager.record("I06.CALL", branch)
+	_refresh()
 
 func _underpass() -> void:
 	if GameManager.chapter_one_complete:
@@ -466,17 +489,11 @@ func _underpass() -> void:
 	elif not GameManager.seen("I05.CAFE"):
 		hud.say(["I06.EARLY"])
 	elif not GameManager.seen("I06.PASS1"):
-		var lines := []
 		if not GameManager.seen("I06.CALL"):
-			GameManager.apply_event("I06.CALL", "announcement")
-			lines.append("I06.PA")
 			Sound.play("static")
-		lines.append("I06.PASS1")
-		if GameManager.seen("I01.CAR"):
-			lines.append("I06.CAR")
-		GameManager.record("I06.PASS1")
-		_cross_street()
-		hud.say(lines)
+			hud.say(["I06.PA"], _first_crossing)
+		else:
+			_first_crossing()
 	elif not GameManager.seen("I06.PASS2"):
 		GameManager.record("I06.PASS2")
 		GameManager.reflection_active = false
@@ -499,10 +516,16 @@ func _underpass() -> void:
 			# Take one step out of the sightline while reading the traces.
 			player.dialogue_destination = Vector2(1455, 555)
 
-func _cross_street() -> void:
-	player.position = Vector2(711, 560)
+func _first_crossing() -> void:
+	if not GameManager.seen("I06.CALL"):
+		GameManager.apply_event("I06.CALL", "announcement")
+	if not GameManager.record("I06.PASS1"):
+		return
+	world_painter.rings = 0
+	player.position = Vector2(752, 553)
 	get_viewport().get_camera_2d().reset_smoothing()
 	_refresh()
+	hud.say(["I06.PASS1", "I06.CAR" if GameManager.seen("I01.CAR") else "I06.AGED"])
 
 func _reach_school() -> void:
 	GameManager.apply_event("I06.SCHOOL")

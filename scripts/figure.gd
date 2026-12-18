@@ -8,6 +8,11 @@ const HEIGHTS := {"room": 193.0, "street": 153.0, "hall": 188.0, "market": 229.0
 const DEPTH := {"room": Vector2(180, 680), "street": Vector2(484, 668), "hall": Vector2(381, 491),
 	"market": Vector2(381, 491), "park": Vector2(394, 491), "school": Vector2(394, 491)}
 const ELIAS := preload("res://assets/art/elias.png")
+const REACH := preload("res://assets/art/reach.png")
+# Hand-drawn poses share the same boot position, independent of the arm span.
+const REACH_PIVOTS := [194, 571, 948, 1325]
+const REACH_TIMES := [0.0, 0.06, 0.14, 0.23, 0.43, 0.51, 0.60]
+const REACH_POSES := [0, 1, 2, 3, 2, 1, 0]
 const STRIDE := preload("res://assets/art/elias_walk.png")
 const PEOPLE := preload("res://assets/art/encounters.png")
 const SIDE_ANCHORS := [218, 596, 974, 1348, 218, 596, 974, 1348]
@@ -19,16 +24,28 @@ var location := "room"
 var facing := Vector2.DOWN
 var walk_phase := 0.0
 var moving := false
-var gesture := false
 var elapsed := 0.0
-var lean := 0.0
+var reach_time := -1.0
+var low_reach := false
+
+func reach(low: bool) -> void:
+	low_reach = low
+	reach_time = -1.0 if GameManager.still_mode else 0.0
+
+func reach_frame() -> int:
+	if reach_time < 0:
+		return -1
+	return REACH_POSES[REACH_TIMES.bsearch(reach_time, false) - 1]
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if stranger else CanvasItem.TEXTURE_FILTER_LINEAR
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	lean = move_toward(lean, 1.0 if gesture else 0.0, delta * 6.0)
+	if reach_time >= 0:
+		reach_time += delta
+		if moving or reach_time >= 0.66 or GameManager.still_mode:
+			reach_time = -1.0
 	queue_redraw()
 
 func _draw() -> void:
@@ -45,6 +62,11 @@ func _draw() -> void:
 		source = Rect2(153, 5, 430, 1010)
 		height = 151
 		pivot = 0.576
+	elif side and reach_time >= 0 and not moving:
+		var pose := reach_frame()
+		atlas = REACH
+		source = Rect2(pose * 384, 525 if low_reach else 9, 384, 483)
+		pivot = (REACH_PIVOTS[pose] - source.position.x) / source.size.x
 	elif side and moving:
 		var index := floori(walk_phase * 8) % 8
 		atlas = STRIDE
@@ -64,7 +86,7 @@ func _draw() -> void:
 		source = Rect2(FRONT_ANCHORS[frame] - 91, 421 if back else 5, 182, 392)
 	var breath := 0.0 if GameManager.still_mode else sin(elapsed * 2.1) * 0.75
 	var rise := 1.8 * sin(walk_phase * TAU * 2.0 - 1.2) if moving else breath
-	height += rise - lean * 3
+	height += rise if reach_time < 0 else 0.0
 	var width := height * source.size.x / source.size.y
 	var target := Rect2(-width * pivot, 3.0 - height, width, height)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.24))
@@ -73,5 +95,5 @@ func _draw() -> void:
 	if wet_street or stranger:
 		draw_set_transform(Vector2(0, 1), 0, Vector2(flip, -0.39))
 		draw_texture_rect_region(atlas, target, source, Color("#8eb7d830"))
-	draw_set_transform(Vector2.ZERO, lean * 0.032 * signf(facing.x), Vector2(flip, 1))
+	draw_set_transform(Vector2.ZERO, 0, Vector2(flip, 1))
 	draw_texture_rect_region(atlas, target, source)

@@ -6,13 +6,20 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 
 ## Current build
 
-[`v0.0.5`](https://github.com/nihat1nci/how-to-live-again/tree/v0.0.5) follows the v2 story through the Prologue and Chapter I. Start a new game for the revised opening. English is the default. The title menu offers Turkish and a still-image mode with instant text.
+[`v0.0.6`](https://github.com/nihat1nci/how-to-live-again/tree/v0.0.6) covers the Prologue and Chapter I. Start a new game to try the revised clue order. English is the default. The title menu offers Turkish and a still-image mode with instant text.
 
-### What's new
+### What's new in v0.0.6
 
-- Wake up in first person and follow a familiar voice through the television static. Revised English and Turkish dialogue connects the opening, notebook clues and conversations with the stranger and Mara.
+- Main clues unlock in story order. Older saves keep photographs collected early. You can still reach the school without completing optional encounters.
+- You can delete individual saves from the title and pause menus. A confirmation protects each slot and its recovery backup.
+- All six maps use the same illustrations and coordinates as the playable locations. The map changes with the street on both crossings.
+- Elias reaches toward objects at two different heights. Rain drifts with the wind, ripples form where drops land and water gathers on the apartment window.
+- On the first crossing, the apartment moves, the shop goes dark and ivy covers the car. The second crossing replaces the park with a building and reverses the rain.
+
+### Returning features
+
+- Wake up in first person and follow a familiar voice through the television static. English and Turkish dialogue connects the opening, notebook clues and conversations with the stranger and Mara.
 - A short movement guide appears when you get out of bed. Open **Journal → How to play** at any time to see the controls again. The guide adds blue focus once you unlock it.
-- Explore six illustrated locations. The apartment map now uses the room painting itself, including the corrected dresser and calendar. Street signs are part of the scenery and the shop entrance is visibly open.
 - Phone messages and dialogue choices sit near the bottom of the screen and resize to fit the text.
 - Give the shop cat space to eat. In the park, help Mara with the bench or take the spare coupling to the tap. These encounters are optional.
 - Look for footprints on the wet street and the light in the school window. Character scale, walking animations, reflections and footstep levels have been revised.
@@ -20,9 +27,9 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 
 ## How to play
 
-1. Explore the apartment. The blue thread links a notebook and a locked drawer. Look for a ticket, a house key, a seaside photograph and a message.
+1. Approach the TV or cross the room. Read the notebook, open the bedside drawer, read the phone by the sofa and take the photograph from the coffee table. Get close to each object before clicking or pressing E.
 2. Leave through the door on the right. In the hallway, check the noticeboard or take the stairs. The shop and the cat are optional.
-3. Talk to the stranger at the shelter or the park gate. Meet Mara and touch the swing. Try the journal after remembering a name.
+3. Talk to the stranger at the shelter or the park gate. Meet Mara and touch the swing. If you agree to help with the plank or take the hose coupling, finish that task before touching the swing. You can also decline and go straight to the swing.
 4. Use blue focus at the two points on the café glass, moving from left to right. Decide whether to answer the booth, wait or continue on foot.
 5. Cross the underpass twice and compare the sign with its reflection. The current chapter ends at the school window.
 
@@ -64,6 +71,8 @@ The game currently includes its music, rain and effects in the repository. No se
 
 **Continue** resumes the automatic story checkpoint. **Load Game** lists that checkpoint and five independent manual slots with location and time. Pause and choose **Save** to write a manual slot. The game asks before replacing a manual save or leaving a session to load another one. If a file becomes unreadable, its slot can use the last verified backup.
 
+Choose **Delete** beside a slot and confirm to remove that save and its recovery backup. Cancel is selected by default. Deleting the autosave disables Continue until the next checkpoint. The active session and the other slots remain intact.
+
 Saves retain event IDs, choices and location checkpoints. An earlier city completion continues at the school window. The previous save format is backed up before conversion. See [save behavior](docs/PROJECT_ARCHITECTURE.md#save-behavior).
 
 ## Art and audio
@@ -92,11 +101,11 @@ $godot = ".\.tools\Godot_v4.8-stable_win64_console.exe"
 & $godot --headless --path . --fixed-fps 60 res://tests/polish_test.tscn
 ```
 
-The tests cover scene loading, keyboard and mouse interaction, both apartment clue orders, the city route, blue focus, chapter completion, save recovery, audio cues and volume settings. They also check both languages, map coordinates, the timed guide, journal navigation and the size and placement of phone and choice panels.
+The tests cover scene loading, keyboard and mouse interaction, blocked early clues, older saves, three phone routes, both crossings, blue focus, chapter completion, save deletion and recovery, audio cues and volume settings. They also check both languages, map coordinates, rain direction, reach poses, the timed guide, journal navigation and the size and placement of phone and choice panels.
 
 ## Project documentation
 
 - [Technical architecture and save/audio systems](docs/PROJECT_ARCHITECTURE.md)
-- [Development status and verified features](docs/DEVELOPMENT_STATUS.md)
+- [Turkish walkthrough, test results and proposed releases](docs/DEVELOPMENT_STATUS.md)
 - [Story v2 scene mapping and acceptance tests in Turkish](docs/STORY_V2.md)
 - [Visual assets and placement notes](docs/ART.md)

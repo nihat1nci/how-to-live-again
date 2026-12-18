@@ -47,7 +47,12 @@ The existing `GameManager` owns the event log and derives objectives from comple
 
 The apartment owns the opening and threshold. The exterior scene chooses the hallway, street, shop, park or school from the checkpoint. The hallway, shop, park and school share `chapter_painter.gd`. The street painter changes the same street for both underpass crossings. All areas instantiate the same player and HUD. The HUD looks up both languages in `story_text.gd`. Language and still mode live in `user://htla_story.cfg`.
 
+- The map and the world share `world_art.gd`. The two temporary street states derive from `I06.PASS1` and `I06.PASS2` until `I06.SCHOOL`. This leaves the story's later loop counter unchanged.
+
 ## Save behavior
+
+- An older save can retain an early photo. If it already contains the book but skipped the TV trigger, loading reconstructs that prerequisite. A park checkpoint without a stranger encounter falls back to the street.
+- Slot deletion requires confirmation. It removes only the selected slot's temporary file, recovery backup and main file. Legacy migration archives remain separate and cannot be loaded by Continue.
 
 - `user://htla_save.json` stores version 2 JSON. The allowed checkpoint IDs are room, hall, street, market, park and school. A save cannot supply a scene path to load. The event sequence rebuilds rewards in order and ignores duplicates or steps without prerequisites.
 - A write goes to `.tmp` first. After reading it back and validating it, the game moves the previous valid checkpoint to `.bak` and installs the new file. An invalid primary never replaces a valid backup.

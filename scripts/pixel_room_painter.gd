@@ -1,7 +1,7 @@
 extends "res://scripts/atmosphere.gd"
 
 const ELIAS := preload("res://assets/art/elias.png")
-const ROOM := preload("res://assets/art/dresser.png")
+const WorldArt := preload("res://scripts/world_art.gd")
 const PHOTO := preload("res://assets/art/interior.png")
 const UI := preload("res://scripts/night_ui.gd")
 const WINDOW := Rect2(677, 20, 197, 102)
@@ -18,7 +18,7 @@ func unlock_door() -> void:
 	door_unlocked = true
 
 func _draw() -> void:
-	draw_texture_rect(ROOM, Rect2(0, 0, 1280, 720), false)
+	WorldArt.background(self, "room")
 	var flicker := 0.17 + sin(clock * 3.0) * 0.021 + sin(clock * 13.0) * 0.009
 	light(Vector2(278, 112), Vector2(112, 92), Color(1.0, 0.55, 0.20, flicker))
 	light(Vector2(717, 550), Vector2(68, 66), Color(1.0, 0.59, 0.17, flicker))
@@ -27,7 +27,9 @@ func _draw() -> void:
 	_details()
 	if GameManager.has_item("ticket"):
 		_draw_phone()
-	if highlighted_object == "book":
+	if highlighted_object == "tv":
+		glint(Vector2(790, 186), Color("#b8dcf2"))
+	elif highlighted_object == "book":
 		glint(Vector2(639, 365), Color("#f2c99b"))
 	elif highlighted_object == "drawer":
 		glint(Vector2(294, 174), Color("#f2c99b"))
@@ -87,12 +89,16 @@ func _mirror() -> void:
 func _draw_window() -> void:
 	var flash := 0.0 if GameManager.still_mode else maxf(0, 1.0 - absf(fmod(clock, 15.0) - 7.4) * 3.2)
 	light(Vector2(775, 96), Vector2(252, 230), Color(0.34, 0.68, 1, 0.05 + flash * 0.21))
-	for i in 53:
-		var x := int(WINDOW.position.x + fposmod(i * 47.1, WINDOW.size.x))
-		if x > 770 and x < 784:
-			continue
-		var y := int(WINDOW.position.y + fposmod(i * 13.2 + clock * (22 + i % 8 * 13), WINDOW.size.y - 10))
-		draw_rect(Rect2(x, y, 1, 3 + i % 7), Color(0.65, 0.88, 1, 0.18 + i % 4 * 0.06))
+	# Beads cling to the pane, then gather speed and leave a faint wet trail.
+	var time := 0.0 if GameManager.still_mode else clock
+	for i in 39:
+		var x := WINDOW.position.x + 2 + fposmod(i * 81.7 + sin(i * 12.54) * 27, WINDOW.size.x - 5)
+		if x > 768 and x < 785: continue
+		var phase := fposmod(i * 0.786 + time * (0.094 + fposmod(i * 0.153, 0.24)), 1.0)
+		var head := Vector2(x + sin(phase * 7 + i) * 0.68, WINDOW.position.y + 3 + phase * phase * 96)
+		var strength := sin(phase * PI) * 0.34
+		draw_line(head - Vector2(0.3, 15 * phase * phase), head, Color(0.52, 0.79, 1, strength * 0.6), 0.85, true)
+		draw_circle(head, 0.86, Color(0.76, 0.91, 1, strength), true, -1, true)
 
 func _draw_static() -> void:
 	var frame := int(clock * 13)

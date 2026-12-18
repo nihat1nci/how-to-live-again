@@ -9,7 +9,6 @@ const STEP_DISTANCE := 53.0
 var nearby_interactions: Array[Interactable] = []
 var facing_direction: Vector2 = Vector2.DOWN
 var is_moving: bool = false
-var interaction_pose_timer := 0.0
 var step_distance := STEP_DISTANCE * 0.55
 var next_foot := 0
 var dialogue_destination := Vector2.INF
@@ -69,13 +68,23 @@ func _physics_process(delta: float) -> void:
 	else:
 		step_distance = STEP_DISTANCE * 0.55
 
-func _process(delta: float) -> void:
-	interaction_pose_timer = maxf(0.0, interaction_pose_timer - delta)
-	figure.gesture = interaction_pose_timer > 0.0
+func _process(_delta: float) -> void:
 	_update_prompt()
 
-func play_interaction_animation() -> void:
-	interaction_pose_timer = 0.28
+const LOW_REACH := ["Photograph", "Notebook", "Phone", "LockedDrawer", "Cup", "Plates", "Board", "Cart", "Beds", "Tea", "Checkout", "Car"]
+const HIGH_REACH := ["ApartmentDoor", "Television", "Note", "Mirror", "Refrigerator", "Calendar", "Radio", "Noticeboard", "Payphone", "Swing", "ClosedCafe", "Napkin"]
+
+func play_interaction_animation(item: Interactable) -> void:
+	var offset := item.global_position - global_position
+	var id := str(item.name)
+	if id in LOW_REACH or id in HIGH_REACH:
+		var side := signf(offset.x) if absf(offset.x) > 5 else (-1.0 if facing_direction.x < 0 else 1.0)
+		facing_direction = Vector2(side, 0)
+		figure.reach(id in LOW_REACH)
+	elif offset.length_squared() > 16:
+		facing_direction = offset.normalized()
+	figure.facing = facing_direction
+	figure.moving = false
 
 func _nearest() -> Interactable:
 	var nearest: Interactable = null

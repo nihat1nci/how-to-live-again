@@ -29,12 +29,12 @@ func _run() -> void:
 	await _walk(1, 247)
 	_use("LockedDrawer")
 	await _walk(1, 455)
-	await _walk(0, 529)
-	_use("Photograph")
 	await _walk(0, 650)
 	await _walk(1, 555)
 	_use("Phone")
-	await _walk(1, 465)
+	await _walk(1, 455)
+	await _walk(0, 529)
+	_use("Photograph")
 	await _walk(0, 1162)
 	await _walk(1, 389)
 	await _travel("ApartmentDoor", "hall")
@@ -108,6 +108,9 @@ func _read() -> void:
 	for i in 50:
 		if failed or not get_tree().current_scene.hud.dialogue_active:
 			return
+		if get_tree().current_scene.hud.choice_active and GameManager.seen("I03.MARA"):
+			# Choose "Maybe later" on the optional-free route.
+			_key(KEY_RIGHT)
 		_key(KEY_E)
 	_fail("dialogue failed to release controls")
 

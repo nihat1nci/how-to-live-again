@@ -1,9 +1,7 @@
 extends "res://scripts/atmosphere.gd"
 
-const STREET := preload("res://assets/art/market_open.png")
-const PASSAGE := preload("res://assets/art/passage.png")
+const WorldArt := preload("res://scripts/world_art.gd")
 const MEMORIES := preload("res://assets/art/memories.png")
-const CARS := preload("res://assets/art/people_and_car.png")
 const Figure := preload("res://scripts/figure.gd")
 const WINDOWS := [
 	Rect2(427, 223, 39, 43), Rect2(472, 223, 37, 43),
@@ -20,6 +18,7 @@ var car := Node2D.new()
 
 func _ready() -> void:
 	super()
+	car.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	stranger.stranger = true
 	stranger.position = Vector2(819, 504)
 	add_child(stranger)
@@ -34,21 +33,9 @@ func _process(delta: float) -> void:
 	reveal = target if GameManager.still_mode else move_toward(reveal, target, delta * 2.4)
 
 func _draw() -> void:
-	draw_texture_rect(STREET, Rect2(0, 0, 1600, 720), false)
-	var moved := GameManager.seen("I06.PASS1") and not GameManager.chapter_one_complete
-	var lost := GameManager.seen("I06.PASS2") and not GameManager.chapter_one_complete
-	if lost and reveal > 0:
-		# Only the eastern end changes. The shop must stay open in both versions of the street.
-		var east := Rect2(1100, 0, 500, 720)
-		var ratio := PASSAGE.get_size() / Vector2(1600, 720)
-		draw_texture_rect_region(PASSAGE, east, Rect2(east.position * ratio, east.size * ratio), Color(Color.WHITE, smoothstep(0.0, 1.0, reveal)))
-	if moved:
-		# The building moves one bay at a time. Keep the skyline and its wires
-		# intact, cropping at the parapet and never compressing the windows.
-		draw_texture_rect_region(STREET, Rect2(0, 0, 243, 498), Rect2(1101, 0, 284, 582))
-		var width := 296.0 if lost else 126.0
-		var pixels := width * STREET.get_width() / 1600.0
-		draw_texture_rect_region(STREET, Rect2(905, 52, width, 446), Rect2(279 - minf(pixels, 279), 61, minf(pixels, 279), 521))
+	WorldArt.background(self, "street", reveal)
+	var moved := GameManager.crossing > 0
+	var lost := GameManager.crossing == 2
 	_street_signs(moved, lost)
 	if GameManager.state.choices.get("I02.WARN") == "bus":
 		for i in 105:
@@ -119,9 +106,8 @@ func _car() -> void:
 	car.draw_set_transform(Vector2(568, 642), 0, Vector2(1, 0.105))
 	car.draw_circle(Vector2.ZERO, 172, Color("#010815bd"))
 	car.draw_set_transform(Vector2.ZERO)
-	var source_x := 627 if GameManager.seen("I01.CAR") else 0
-	car.draw_texture_rect_region(CARS, Rect2(375, 488, 386, 178), Rect2(source_x, 145, 627, 290))
-	car.draw_texture_rect(glow, Rect2(613, 557, 282, 82), false, Color("#ffce89", 0.25))
+	WorldArt.car(car)
+	car.draw_texture_rect(glow, Rect2(613, 557, 282, 82), false, Color("#ffce89", 0.08 if GameManager.crossing else 0.25))
 
 func _water_sign() -> void:
 	# The lettering lies in the wet pavement, inverted and broken up by ripples.

@@ -11,6 +11,26 @@ var save_path := "user://htla_save.json"
 func slot_path(slot: int) -> String:
 	return save_path if slot == 0 else save_path.get_basename() + ".slot%d.json" % slot
 
+signal slot_deleted(slot: int)
+
+func slot_exists(slot: int) -> bool:
+	if slot < 0 or slot >= SLOT_COUNT:
+		return false
+	var path := slot_path(slot)
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+
+func delete_slot(slot: int) -> bool:
+	if not slot_exists(slot):
+		return false
+	var path := slot_path(slot)
+	# Remove recovery files first so a deleted slot cannot come back on load.
+	# The separate archive of a pre-migration save is never a playable slot.
+	for suffix in [".tmp", ".bak", ""]:
+		if FileAccess.file_exists(path + suffix) and DirAccess.remove_absolute(path + suffix) != OK:
+			return false
+	slot_deleted.emit(slot)
+	return true
+
 func save_manual(slot: int, position: Vector2) -> bool:
 	if slot < 1 or slot >= SLOT_COUNT or not position.is_finite():
 		return false
@@ -134,13 +154,16 @@ func load_game(slot := 0) -> bool:
 		# Replay committed beats without sound, notifications or intermediate saves.
 		# This also repairs missing item arrays and discards impossible later rewards.
 		for id in data.seen_events:
+			# Earlier builds allowed going around the TV trigger on the way to the book.
+			if id == "P03.BOOK" and not GameManager.seen("P02.TV") and "P02.TV" not in data.seen_events:
+				GameManager.apply_event("P02.TV")
 			var branch: Variant = data.get("choices", {}).get(id, "")
-			GameManager.apply_event(id, branch if branch is String else "")
+			GameManager.apply_event(id, branch if branch is String else "", true)
 		var place: String = data.checkpoint_id
 		if GameManager.seen("P03.TITLE"):
 			if place not in GameManager.PLACES or place == "room":
 				place = "hall"
-			if (place == "school" and not GameManager.chapter_one_complete) or (place == "park" and GameManager.seen("I06.PASS2") and not GameManager.chapter_one_complete):
+			if not GameManager.can_enter(place):
 				place = "street"
 			GameManager.state.checkpoint_id = place
 		var point: Variant = data.get("position")
@@ -162,9 +185,9 @@ func _migrate(data: Dictionary) -> void:
 	var city: bool = data.get("current_scene_path") == GameManager.CITY
 	GameManager.apply_event("P01.WAKE")
 	if data.photograph_seen or city:
-		GameManager.apply_event("P02.PHOTO")
+		GameManager.apply_event("P02.PHOTO", "", true)
 	if data.phone_read or city:
-		for id in ["P03.BOOK", "P03.DRAWER", "P03.PHONE"]:
+		for id in ["P02.TV", "P03.BOOK", "P03.DRAWER", "P03.PHONE"]:
 			GameManager.apply_event(id)
 	if not city:
 		return
