@@ -109,3 +109,9 @@ The tests cover scene loading, keyboard and mouse interaction, blocked early clu
 - [Turkish walkthrough, test results and proposed releases](docs/DEVELOPMENT_STATUS.md)
 - [Story v2 scene mapping and acceptance tests in Turkish](docs/STORY_V2.md)
 - [Visual assets and placement notes](docs/ART.md)
+
+## License
+
+Copyright © 2026 nihat1nci. The [Personal Play and Testing License](LICENSE) allows private, noncommercial play, study, testing and local modifications. You can send bug reports and proposed fixes to the maintainers. Redistribution, commercial use and reuse in other projects require prior written permission, subject to the exceptions in the license.
+
+GitHub's public viewing and forking permissions remain in effect. [Godot Engine](https://godotengine.org/license/) and third-party materials retain their own terms.

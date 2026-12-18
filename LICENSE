@@ -1,0 +1,43 @@
+HOW TO LIVE AGAIN — Personal Play and Testing License
+Version 1.0
+
+Copyright © 2026 nihat1nci. All rights reserved except as stated below.
+
+1. Scope
+
+This license covers the original code, tools, scenes, story, dialogue, artwork,
+music, sound effects and documentation in this repository only to the extent
+that nihat1nci owns the rights or has authority to license them. It applies to
+versions that include this license.
+
+2. Permission
+
+You may download, inspect, build, run and privately modify the covered material
+for personal, noncommercial play, study and testing. You may keep local copies
+for these purposes. Keep this license and existing notices with those copies.
+
+You may submit bug reports and proposed fixes to this project's maintainers,
+including relevant screenshots, short gameplay clips and code excerpts.
+
+3. Other uses
+
+Unless section 4 applies, you need prior written permission from the relevant
+rights holder for any other use. This includes selling the game, distributing
+copies or modified builds, publishing copies of the source code or assets,
+reusing the covered material in another project or using it commercially.
+
+4. Rights preserved
+
+This license does not restrict rights you have under applicable law, including
+copyright exceptions, or rights granted by GitHub's Terms of Service, including
+viewing and forking a public repository on GitHub.
+
+Third-party materials and contributions outside the scope of section 1 remain
+subject to their respective rights and licenses. The Godot Engine is separately
+licensed under the MIT License (https://godotengine.org/license/).
+
+5. Disclaimer
+
+The covered material is provided as is, without warranty of any kind. To the
+extent permitted by applicable law, the rights holders are not liable for
+damages arising from its use.
