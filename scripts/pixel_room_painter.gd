@@ -1,12 +1,11 @@
 extends "res://scripts/atmosphere.gd"
 
-const ROOM := preload("res://assets/art/room.png")
+const ELIAS := preload("res://assets/art/elias.png")
+const ROOM := preload("res://assets/art/interior.png")
 const UI := preload("res://scripts/night_ui.gd")
 const WINDOW := Rect2(677, 20, 197, 102)
-var digits := UI.font(["Consolas", "DejaVu Sans Mono"], 2, 700)
 var door_unlocked := false
 var highlighted_object := ""
-var knock_start := -10.0
 var tv_start := -10.0
 var mirror_start := -10.0
 var clock_dark_until := 0.0
@@ -32,9 +31,8 @@ func _draw() -> void:
 	elif highlighted_object == "drawer":
 		glint(Vector2(294, 174), Color("#f2c99b"))
 	if GameManager.has_item("photo"):
-		draw_rect(Rect2(511, 367, 40, 33), Color("#51342a"))
-		for i in 4:
-			draw_line(Vector2(512, 372+i*7), Vector2(550, 372+i*7), Color("#38211e"), 1)
+		# Reuse the same tabletop grain from beside the book after picking up the photo.
+		draw_texture_rect_region(ROOM, Rect2(510, 365, 43, 35), Rect2(724, 481, 56, 46))
 	elif GameManager.has_item("ticket"):
 		light(Vector2(530, 381), Vector2(65, 53), Color("#8dcfff", 0.31))
 		glint(Vector2(543, 370), Color("#fff5c7"), 10)
@@ -44,37 +42,13 @@ func _draw() -> void:
 		glint(Vector2(1221, 391), Color("#ffdf91"))
 
 func _draw_clock() -> void:
-	draw_set_transform(Vector2(532, 126))
-	draw_rect(Rect2(-48, -16, 96, 38), Color("#050a11", 0.76))
-	draw_rect(Rect2(-47, -18, 94, 36), Color("#111820"))
-	draw_rect(Rect2(-47, -18, 94, 36), Color("#4f4941"), false, 2)
-	if clock > clock_dark_until:
-		draw_string(digits, Vector2(-38, 8), "03:17", HORIZONTAL_ALIGNMENT_CENTER, 77, 21, Color("#ffbc78"))
-	draw_set_transform(Vector2.ZERO)
-	light(Vector2(532, 126), Vector2(65, 29), Color("#f89146", 0.12))
+	# Keep the clock casing, plates, wall note and calendar in the painting.
+	if clock < clock_dark_until:
+		draw_rect(Rect2(493, 50, 42, 15), Color("#130f0df9"))
+	else:
+		light(Vector2(514, 57), Vector2(44, 28), Color("#f89146", 0.11))
 
 func _details() -> void:
-	var beat := clock - knock_start
-	if beat < 1.15:
-		var active := beat < 0.12 or (beat >= 0.23 and beat < 0.35) or (beat >= 0.58 and beat < 1.05)
-		if active:
-			var dx := 0 if GameManager.still_mode else roundi(2 * sin(beat * 90))
-			draw_texture_rect_region(ROOM, Rect2(53 + dx, 317, 185, 18), Rect2(69, 414, 242, 24))
-			light(Vector2(200, 325), Vector2(68, 28), Color("#efb776", 0.43))
-	# Tear-off calendar, dishes and note each have their own interaction footprint.
-	draw_rect(Rect2(105, 461, 31, 34), Color("#dfc69e"))
-	draw_rect(Rect2(105, 461, 31, 7), Color("#934731"))
-	for i in 15:
-		draw_rect(Rect2(109 + i % 5 * 5, 472 + floori(i / 5.0) * 6, 3, 3), Color("#533a32"))
-	draw_line(Vector2(127, 488), Vector2(134, 488), Color("#ac4433"), 2)
-	for x in [996, 1019]:
-		draw_set_transform(Vector2(x, 162), 0, Vector2(1, 0.43))
-		draw_circle(Vector2.ZERO, 13, Color("#d8c7ae"))
-		draw_circle(Vector2.ZERO, 9, Color("#756357"), false, 2)
-		draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(1075, 142, 18, 20), Color("#e5d299"))
-	for y in [147, 151, 155]:
-		draw_line(Vector2(1079, y), Vector2(1090, y), Color("#614331"), 1)
 	var tv := clock - tv_start
 	if tv < 1.2:
 		draw_rect(Rect2(745, 147, 62, 51), Color("#091421"))
@@ -84,19 +58,28 @@ func _details() -> void:
 			for x in [762, 785]:
 				draw_rect(Rect2(x, 155, 6, 29), Color("#ded0b4"))
 				draw_circle(Vector2(x + 3, 175), 6, Color("#bb8974"))
+	_mirror()
+
+func _mirror() -> void:
 	var age := clock - mirror_start
-	if age < 3.3:
-		if GameManager.still_mode:
-			draw_circle(Vector2(407, 79), 8, Color("#a2d7e9", 0.75))
-			for i in 4:
-				draw_line(Vector2(401 + i * 4, 75), Vector2(400 + i * 4, 64 + abs(i - 2)), Color("#a2d7e9"), 2)
-		else:
-			var y := 80 - 25 * smoothstep(1.4, 1.7, age)
-			draw_circle(Vector2(407, y), 15, Color("#0b1828", 0.91))
-			draw_rect(Rect2(392, y + 13, 30, 5), Color("#aa4232"))
-			draw_rect(Rect2(390, y + 18, 34, 94 - y), Color("#152b42"))
-			for x in [401, 411]:
-				draw_rect(Rect2(x, y, 3, 3), Color("#efcc96"))
+	if age >= 4.2:
+		return
+	var fade := 1.0 - smoothstep(3.45, 4.2, age)
+	# The reflection raises its head a beat late. Crop at the bottom edge of the glass.
+	var lag := 0.0 if GameManager.still_mode else 17.0 * (1.0 - smoothstep(1.35, 1.86, age))
+	var top := 29.0 + lag
+	var height := 111.0 - top
+	var portrait := Rect2(88, 6, 143, height * 2.48)
+	draw_texture_rect_region(ELIAS, Rect2(378, top, 57, height), portrait, Color(0.80, 0.89, 1.0, 0.84 * fade))
+	draw_rect(Rect2(379, 31, 55, 80), Color(0.21, 0.49, 0.62, 0.105 * fade))
+	for i in 3:
+		draw_line(Vector2(381 + 8 * i, 73), Vector2(399 + 8 * i, 27), Color(0.69, 0.89, 1.0, 0.14 * fade), 1.2, true)
+	if GameManager.still_mode:
+		var tint := Color(0.68, 0.89, 1.0, 0.77 * fade)
+		draw_circle(Vector2(422, 86), 6.5, tint)
+		for i in 4:
+			draw_line(Vector2(417 + i * 3, 83), Vector2(415 + i * 4, 73 + abs(i - 2)), tint, 2.0, true)
+		draw_line(Vector2(419, 87), Vector2(411, 80), tint, 3.0, true)
 
 func _draw_window() -> void:
 	var flash := 0.0 if GameManager.still_mode else maxf(0, 1.0 - absf(fmod(clock, 15.0) - 7.4) * 3.2)

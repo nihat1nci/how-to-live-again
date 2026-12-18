@@ -1,241 +1,77 @@
 extends Node2D
 
-# Hand-pixeled parts share an 18-column grid. The origin is between the feet.
-# The three silhouettes face the viewer, away, and right. Left mirrors right.
-const ROOM_SCALE := 1.75
-const STREET_SCALE := 1.4
-const COLORS := {
-	"#": "080f1d", "n": "101e30", "b": "192e46", "c": "29425b", "d": "46607a",
-	"l": "8195a1", "h": "111623", "w": "252a39", "t": "434051", "a": "9c604d",
-	"s": "cb8962", "p": "eab481", "i": "f8d69a", "r": "672333", "o": "b73832",
-	"f": "e45a39", "g": "f7ba67", "x": "372633", "k": "2c3447"
-}
-const HAIR := [
-	".......#...##.....",
-	"......#w###w#.....",
-	"....##twttwww##...",
-	"...#ttwwwtwhhh#...",
-	"..#twwwtwwhhhhh##.",
-	"..#wwhwwhhhhhh#...",
-	".#wwhhhhwhhhhhh#..",
-	"..#hhwhhhhhhwhh#..",
-]
-const FRONT := [
-	"..#hhhhhswhhswh#..",
-	"..#hwhsspashap#...",
-	"..#hhsaapsssap#...",
-	"..#ahp##pss##p#...",
-	"...#as##pps##s#...",
-	"....#sspssspps#...",
-	".....#asspssa#....",
-	"......#xaasa#.....",
-]
-const BACK := [
-	"..#hhhhhhhhhhwh#..",
-	"..#hhhhhhhhhwh#...",
-	"..#hwhhhhhhhhh#...",
-	"..#hhhhhwhhhhh#...",
-	"...#hhhhhwhhh#....",
-	"....#hh#hhhh##....",
-	".....##hh#h#x#....",
-	"......#x##xx#.....",
-]
-const PROFILE := [
-	"..#hhhhhhwhhwhh#..",
-	"..#hhhhhhwhspph#..",
-	"..#hhhhhhspsap#...",
-	"...#hhhahpps#p#...",
-	"...#hhhaspss#pi#..",
-	"....#hhhassppp#...",
-	".....#hhxasssp#...",
-	"......#xxaaas#....",
-]
-const COAT := [
-	".....#ddbbccc#....",
-	"...#dcbbbcbbcd#...",
-	"..#lcbbbncnbbccl#.",
-	"..#cdbbnnbgnbcdc#.",
-	"..#bcbnbnbbnbcbc#.",
-	"..#bcbnbnbbnbcbc#.",
-	"..#bcnnbnbgnbccb#.",
-	"..#bcnnbnbbnbccn#.",
-	"...#bnnbnbbncbn#..",
-	"...#bnnnnbgncbb#..",
-	"...#bcbnnbbnbcc#..",
-	"...#cnnnbbbnncb#..",
-	"...#bnnnbbbnncb#..",
-	"..#bnnnnnbgnnnb#..",
-	"..#bnnnnnbbnnbbc#.",
-	"..#cnnnb#nnnnnbc#.",
-	".#dbnnn###nnnnnb#.",
-	"..#####...######..",
-]
-const COAT_BACK := [
-	".....#dcccbdd#....",
-	"...#dcbbbbbbcd#...",
-	"..#lcbbbbbbbbccl#.",
-	"..#cdbbcbbcbbcdc#.",
-	"..#bcbbccdccbbbc#.",
-	"..#bcbbbbbbbbcbc#.",
-	"..#bcbnnnbbnbccb#.",
-	"..#bcbnnnbbnbccn#.",
-	"...#bnnnnbbncbn#..",
-	"...#cnnnbbbbccb#..",
-	"...#bcccccccccb#..",
-	"...#bnnnnbbnnbb#..",
-	"...#bnnnnbbnnbb#..",
-	"..#bnnnnnbbnnbbc#.",
-	"..#bnnnnnnbnnnbc#.",
-	"..#cnnnn#nnnnnnc#.",
-	".#dbnnn###nnnnnb#.",
-	"..#####...######..",
-]
-const COAT_SIDE := [
-	".....#lccbbbc#....",
-	"....#cccbnbcbd#...",
-	"....#cbbnnnbcb#...",
-	"....#bbnnnnncc#...",
-	"....#bbnnnnbbb#...",
-	"....#bbnnnnbbg#...",
-	"....#bnnnnnbbb#...",
-	"....#bnnnnnbbb#...",
-	"....#bnnnnnbbg#...",
-	"....#bnnnnnbbb#...",
-	"....#bbccbbbbb#...",
-	"....#bnnnnnncb#...",
-	"...#cbnnnnnncb#...",
-	"...#bbnnnnnnbb#...",
-	"...#bnnnnnnbbb#...",
-	"..#cbnnnnnnbbc#...",
-	".#dbnnnnnnbbbc#...",
-	"..############....",
-]
-const SCARF := [
-	"....#roooooff#....",
-	"...#ofrrroofff#...",
-	"...#rroffffoor#...",
-	"....#rooorrro#....",
-	".....#######......",
-]
-const HOOD := [
-	"......######......",
-	".....#ccbbbc#.....",
-	"....#dbbbbbbc#....",
-	"...#dbnnnnbbbc#...",
-	"...#cbbnnnnbbc#...",
-	"..#dcbnnnnnnbbc#..",
-	"..#bbnn####nnbc#..",
-	"..#bn########nb#..",
-	".#cb##########bc#.",
-	".#bb##########bb#.",
-	".#bn##########nb#.",
-	".#bn##########nb#.",
-	".#bn###xx#####nb#.",
-	".#cb####xxxx#nnb#.",
-	"..#cnn######nnb#..",
-	"...#bbnnnnnnbb#...",
-]
+# World heights compensate for the room and street cameras' 0.75 zoom.
+# All motion is measured at the soles, independent of frame rate and acceleration.
+# Match each scene's perspective at its back walk boundary. A bench back is
+# about half an adult, while the market's display fridge is slightly taller.
+const HEIGHTS := {"room": 193.0, "street": 153.0, "hall": 188.0, "market": 229.0, "park": 209.0, "school": 183.0}
+const DEPTH := {"room": Vector2(180, 680), "street": Vector2(484, 668), "hall": Vector2(381, 491),
+	"market": Vector2(381, 491), "park": Vector2(394, 491), "school": Vector2(394, 491)}
+const ELIAS := preload("res://assets/art/elias.png")
+const STRIDE := preload("res://assets/art/elias_walk.png")
+const PEOPLE := preload("res://assets/art/encounters.png")
+const SIDE_ANCHORS := [218, 596, 974, 1348, 218, 596, 974, 1348]
+const FRONT_ANCHORS := [159, 401, 631, 866, 1099]
+
 var stranger := false
 var wet_street := false
+var location := "room"
 var facing := Vector2.DOWN
-var phase := 0.0
+var walk_phase := 0.0
 var moving := false
 var gesture := false
 var elapsed := 0.0
-var heads: Array[Texture2D] = []
-var coats: Array[Texture2D] = []
-var scarf: Texture2D
+var lean := 0.0
 
 func _ready() -> void:
-	scale = Vector2.ONE * (STREET_SCALE if wet_street or stranger else ROOM_SCALE)
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for face in [FRONT, BACK, PROFILE]:
-		heads.append(_pixels(HOOD if stranger else HAIR + face))
-	for coat in [COAT, COAT_BACK, COAT_SIDE]:
-		coats.append(_pixels(coat))
-	scarf = _pixels(SCARF)
-
-func _pixels(rows: Array) -> Texture2D:
-	var image := Image.create(18, rows.size(), false, Image.FORMAT_RGBA8)
-	for y in rows.size():
-		for x in rows[y].length():
-			var code: String = rows[y][x]
-			if code != ".":
-				image.set_pixel(x, y, Color(COLORS[code]))
-	return ImageTexture.create_from_image(image)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if stranger else CanvasItem.TEXTURE_FILTER_LINEAR
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	if moving:
-		phase += delta * 12.5
-	else:
-		phase = 0
+	lean = move_toward(lean, 1.0 if gesture else 0.0, delta * 6.0)
 	queue_redraw()
 
 func _draw() -> void:
-	var view := 2 if absf(facing.x) > absf(facing.y) else (1 if facing.y < 0 else 0)
-	var flip := -1.0 if facing.x < 0 and view == 2 else 1.0
-	var stride := roundf(sin(phase) * 3.0)
-	var bob := roundf(absf(sin(phase))) if moving else roundf(0.5 + sin(elapsed * 2.5) * 0.5)
-	if wet_street and not stranger:
-		# The rain breaks the reflected silhouette into dark bands at the feet.
-		draw_set_transform(Vector2(0, 4), 0, Vector2(flip * 2.0, -1.26))
-		draw_texture(coats[view], Vector2(-9, -27), Color(0.45, 0.58, 0.78, 0.32))
-		draw_texture(heads[view], Vector2(-9, -43), Color(0.46, 0.60, 0.75, 0.25))
-		draw_texture(scarf, Vector2(-9, -29), Color(0.8, 0.6, 0.6, 0.36))
-	draw_set_transform(Vector2.ZERO, 0, Vector2(1, 0.29))
-	draw_circle(Vector2.ZERO, 22, Color("#030912", 0.57))
-	draw_set_transform(Vector2.ZERO, 0, Vector2(2 * flip, 2))
-	for side in [-1, 1]:
-		var foot_x := float(side) * (1.5 if view == 2 else 3.0)
-		var foot_y := -2.0
-		var knee_x := roundf(foot_x * 0.6) + (1 if view == 2 else 0)
-		var knee_y := -7.0
-		if moving:
-			var leg_phase := sin(phase + (PI if side == 1 else 0.0))
-			var advance := roundf(leg_phase * 2.0)
-			var lift := roundf(maxf(0.0, leg_phase) * 2.0)
-			if view == 2:
-				foot_x += advance
-				knee_x = roundf(foot_x * 0.6) + 1
-				knee_y -= lift * 0.45
-			else:
-				var forward_y := -1.0 if view == 1 else 1.0
-				foot_y += forward_y * advance * 0.75 - lift
-				knee_y += forward_y * advance * 0.4 - lift * 0.45
-		var hip := Vector2(side * 2, -13)
-		var knee := Vector2(knee_x, knee_y)
-		var foot := Vector2(roundf(foot_x), roundf(foot_y))
-		var leg := PackedVector2Array([hip, knee, foot])
-		draw_polyline(leg, Color("#060e19"), 5)
-		draw_polyline(leg, Color("#293850") if side == 1 else Color("#1c293d"), 3)
-		draw_rect(Rect2(foot + Vector2(-2, -1), Vector2(6 if view == 2 else 5, 3)), Color("#080c16"))
-		draw_rect(Rect2(foot, Vector2(3, 1)), Color("#685458"))
-	var collar := Vector2(-9, -28 - bob)
-	draw_texture(coats[view], collar)
-	if view == 2 and not stranger:
-		var arm := PackedVector2Array([Vector2(0, -25 - bob), Vector2(-stride * 0.5, -20), Vector2(-stride, -15)])
-		draw_polyline(arm, Color("#091423"), 6)
-		draw_polyline(arm, Color("#294157"), 4)
-		draw_rect(Rect2(-stride - 1, -15, 3, 2), Color("#b7775c"))
-	elif not stranger:
-		for side in [-1, 1]:
-			var hand := Vector2(side * 7, -15 + roundf(stride * side * 0.45))
-			draw_line(Vector2(side * 6, -24 - bob), hand, Color("#101f33"), 4)
-			draw_line(Vector2(side * 7, -24 - bob), hand, Color("#354f67"), 2)
-			draw_rect(Rect2(hand - Vector2(1, 0), Vector2(2, 2)), Color("#d2946b"))
-	if gesture:
-		draw_line(Vector2(5, -23), Vector2(11, -20), Color("#314459"), 4)
-		draw_rect(Rect2(10, -21, 3, 3), Color("#df9e74"))
-	var head := Vector2(-9, -45 - bob)
-	draw_texture(heads[view], head)
+	var side := absf(facing.x) > absf(facing.y)
+	var flip := -1.0 if side and facing.x < 0 else 1.0
+	var atlas: Texture2D = ELIAS
+	var height: float = HEIGHTS.get(location, 150.0)
+	var span: Vector2 = DEPTH.get(location, DEPTH.room)
+	height *= 1.0 + 0.075 * smoothstep(span.x, span.y, global_position.y - position.y)
+	var source: Rect2
+	var pivot := 0.5
 	if stranger:
-		return
-	if view == 0 and fmod(elapsed, 4.7) < 0.12:
-		for eye in [-3, 2]:
-			draw_rect(Rect2(eye, head.y + 11, 2, 2), Color("#cb8962"))
-			draw_rect(Rect2(eye, head.y + 12, 2, 1), Color("#372633"))
-	var tail := PackedVector2Array([Vector2(-4, -28 - bob), Vector2(-8, -27 - bob), Vector2(-11, -26 + roundf(sin(elapsed * 4))), Vector2(-14 if moving or wet_street else -11, -25 + roundf(sin(elapsed * 4 - 1.0) * 2))])
-	draw_polyline(tail, Color("#671f2a"), 3)
-	draw_polyline(tail, Color("#e55332"), 1)
-	draw_texture(scarf, collar + Vector2(0, -3))
+		atlas = PEOPLE
+		source = Rect2(153, 5, 430, 1010)
+		height = 151
+		pivot = 0.576
+	elif side and moving:
+		var index := floori(walk_phase * 8) % 8
+		atlas = STRIDE
+		source = Rect2(index % 4 * 384, 8 if index < 4 else 522, 384, 486)
+		pivot = (SIDE_ANCHORS[index] - source.position.x) / source.size.x
+	elif side:
+		source = Rect2(79, 838, 144, 396)
+	else:
+		var back := facing.y < 0
+		var frame := 0
+		if moving:
+			var phase := floori(walk_phase * 4) % 4
+			frame = [1, 2, 3, 4][phase]
+			# The two contact drawings lead with the same leg in the source.
+			if phase == 2:
+				flip = -1
+		source = Rect2(FRONT_ANCHORS[frame] - 91, 421 if back else 5, 182, 392)
+	var breath := 0.0 if GameManager.still_mode else sin(elapsed * 2.1) * 0.75
+	var rise := 1.8 * sin(walk_phase * TAU * 2.0 - 1.2) if moving else breath
+	height += rise - lean * 3
+	var width := height * source.size.x / source.size.y
+	var target := Rect2(-width * pivot, 3.0 - height, width, height)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.24))
+	draw_circle(Vector2.ZERO, height * 0.19, Color("#04091496"))
+	draw_circle(Vector2.ZERO, height * 0.115, Color("#02050b88"))
+	if wet_street or stranger:
+		draw_set_transform(Vector2(0, 1), 0, Vector2(flip, -0.39))
+		draw_texture_rect_region(atlas, target, source, Color("#8eb7d830"))
+	draw_set_transform(Vector2.ZERO, lean * 0.032 * signf(facing.x), Vector2(flip, 1))
+	draw_texture_rect_region(atlas, target, source)

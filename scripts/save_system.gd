@@ -5,16 +5,29 @@ const FLAGS := [
 	"memory_fragment_found", "stray_met", "stray_helped", "stray_interaction_resolved",
 	"mysterious_person_met", "chapter_one_complete", "city_intro_seen"
 ]
+const SLOT_COUNT := 6
 var save_path := "user://htla_save.json"
 
+func slot_path(slot: int) -> String:
+	return save_path if slot == 0 else save_path.get_basename() + ".slot%d.json" % slot
+
+func save_manual(slot: int, position: Vector2) -> bool:
+	if slot < 1 or slot >= SLOT_COUNT or not position.is_finite():
+		return false
+	var snapshot := GameManager.state.duplicate(true)
+	snapshot["position"] = [position.x, position.y]
+	return _write(slot_path(slot), snapshot)
+
 func save_game() -> bool:
-	var data := GameManager.state
-	var previous := _read_save(save_path)
-	if not previous.is_empty() and not previous.has("save_version") and not _preserve_legacy(save_path):
+	return _write(save_path, GameManager.state)
+
+func _write(path: String, data: Dictionary) -> bool:
+	var previous := _read_save(path)
+	if not previous.is_empty() and not previous.has("save_version") and not _preserve_legacy(path):
 		return false
 
 	# Only rotate a known-good checkpoint after the new file can be read back.
-	var temporary := save_path + ".tmp"
+	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		push_error("Could not open temporary save file.")
@@ -26,11 +39,11 @@ func save_game() -> bool:
 		push_error("Could not verify the new save.")
 		return false
 	if not previous.is_empty():
-		if DirAccess.rename_absolute(save_path, save_path + ".bak") != OK:
+		if DirAccess.rename_absolute(path, path + ".bak") != OK:
 			DirAccess.remove_absolute(temporary)
 			push_error("Could not back up the previous save.")
 			return false
-	if DirAccess.rename_absolute(temporary, save_path) != OK:
+	if DirAccess.rename_absolute(temporary, path) != OK:
 		push_error("Could not install the new save. The previous checkpoint remains available.")
 		return false
 	return true
@@ -73,14 +86,17 @@ func _legacy(data: Dictionary) -> Dictionary:
 		return {}
 	return data
 
-func available_save_path() -> String:
-	for path in [save_path, save_path + ".bak"]:
+func available_save_path(slot := 0) -> String:
+	if slot < 0 or slot >= SLOT_COUNT:
+		return ""
+	var primary := slot_path(slot)
+	for path in [primary, primary + ".bak"]:
 		if not _read_save(path).is_empty():
 			return path
 	return ""
 
 func _preserve_legacy(path: String) -> bool:
-	var archive := save_path + ".v1.bak"
+	var archive := path.trim_suffix(".bak") + ".v1.bak"
 	if FileAccess.file_exists(archive):
 		return true
 	if DirAccess.copy_absolute(path, archive) == OK:
@@ -88,11 +104,26 @@ func _preserve_legacy(path: String) -> bool:
 	push_error("Could not preserve the previous save format.")
 	return false
 
-func load_game() -> bool:
-	var path := available_save_path()
+func slot_info(slot: int) -> Dictionary:
+	var path := available_save_path(slot)
+	if path.is_empty():
+		return {}
+	var data := _read_save(path)
+	var place: String = data.get("checkpoint_id", "street" if data.get("current_scene_path") == GameManager.CITY else "room")
+	if place not in GameManager.PLACES:
+		place = "room"
+	var unix := FileAccess.get_modified_time(path) + int(Time.get_time_zone_from_system().bias) * 60
+	var date := Time.get_datetime_dict_from_unix_time(unix)
+	var stamp := "%02d.%02d.%04d   %02d:%02d" % [date.day, date.month, date.year, date.hour, date.minute]
+	return {"place": place, "stamp": stamp, "backup": path.ends_with(".bak")}
+
+func load_game(slot := 0) -> bool:
+	var path := available_save_path(slot)
 	if path.is_empty():
 		return false
 	var data := _read_save(path)
+	if data.is_empty():
+		return false
 	var legacy := not data.has("save_version")
 	if legacy and not _preserve_legacy(path):
 		return false
@@ -112,9 +143,20 @@ func load_game() -> bool:
 			if (place == "school" and not GameManager.chapter_one_complete) or (place == "park" and GameManager.seen("I06.PASS2") and not GameManager.chapter_one_complete):
 				place = "street"
 			GameManager.state.checkpoint_id = place
+		var point: Variant = data.get("position")
+		if (slot > 0 and GameManager.state.checkpoint_id == place and place == data.checkpoint_id
+				and point is Array and point.size() == 2
+				and typeof(point[0]) in [TYPE_INT, TYPE_FLOAT] and typeof(point[1]) in [TYPE_INT, TYPE_FLOAT]):
+			GameManager.resume_position = Vector2(point[0], point[1])
 	GameManager.current_scene_path = GameManager.ROOM if GameManager.state.checkpoint_id == "room" else GameManager.CITY
 	GameManager.refresh_objective()
-	return save_game() if legacy else true
+	return _write(slot_path(slot), GameManager.state) if legacy else true
+
+func restore_position(player: CharacterBody2D, bounds: Rect2) -> void:
+	var point := GameManager.resume_position
+	GameManager.resume_position = Vector2.INF
+	if point.is_finite() and bounds.has_point(point) and not player.test_move(Transform2D(0.0, point), Vector2.ZERO, null, 0.001, true):
+		player.position = point
 
 func _migrate(data: Dictionary) -> void:
 	var city: bool = data.get("current_scene_path") == GameManager.CITY

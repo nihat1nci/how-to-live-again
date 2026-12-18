@@ -109,17 +109,29 @@ def impact(t, at, freq, decay, rasp):
     return (body + rasp * noise(t, freq, freq * 7)) * env(u, 0.0016, decay)
 
 
+def footsteps():
+    """Soft weight transfer, then a brushed sole. No pitched splash transients."""
+    global RNG
+    old = RNG
+    RNG = np.random.default_rng(31705)
+    try:
+        t = time(0.42)
+        for index, hz in enumerate((96, 89)):
+            toe = np.maximum(0, t - (0.071 + index * 0.009))
+            heel = (0.54 * noise(t, 45, 198) + 0.28 * np.sin(TAU * hz * t)) * env(t, 0.012, 0.047)
+            fabric = noise(t, 180, 665) * env(toe, 0.023, 0.041)
+            wood = heel + 0.17 * fabric + 0.14 * noise(t, 77, 285) * env(toe, 0.012, 0.052)
+            write("wood_" + str(index), wood, peak=0.52)
+            water = noise(t, 330, 1250) * env(t, 0.028, 0.048)
+            wet = heel * 0.76 + 0.23 * fabric + 0.19 * water
+            write("wet_" + str(index), wet, peak=0.47)
+    finally:
+        RNG = old
+
+
 def effects():
+    footsteps()
     t = time(0.42)
-    for index, hz in enumerate((103, 89)):
-        step = impact(t, 0, hz, 0.044, 0.54) + 0.53 * impact(t, 0.069, hz * 1.78, 0.03, 0.72)
-        step += 0.18 * noise(t, 1300, 3600) * env(t, 0.016, 0.051)
-        write("wood_" + str(index), step.copy())
-        wet = noise(t, 1400, 7000) * env(t, 0.011, 0.064)
-        for _ in range(14):
-            u = np.maximum(0, t - RNG.uniform(0.032, 0.172))
-            wet += 0.22 * np.sin(TAU * RNG.uniform(740, 2900) * u * (1 + 4 * u)) * env(u, 0.001, 0.012)
-        write("wet_" + str(index), step * 0.83 + wet)
     latch = impact(t, 0, 713, 0.012, 0.63) + impact(t, 0.077, 375, 0.026, 0.58)
     write("latch", latch)
     write("handle", impact(t, 0, 190, 0.051, 0.76) + 0.63 * impact(t, 0.136, 252, 0.043, 0.8))

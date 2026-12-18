@@ -6,8 +6,8 @@ const DEFAULTS := {"Master": 85, "Music": 70, "Ambience": 65, "Effects": 80}
 const CLIPS := {
 	"knock": 0.52, "chain": 0.21, "ring": 0.24,
 	"buzz": 0.29, "latch": 0.53, "handle": 0.43, "door": 0.56,
-	"static": 0.28, "echo": 0.28, "wood_0": 0.49, "wood_1": 0.49,
-	"wet_0": 0.43, "wet_1": 0.43,
+	"static": 0.28, "echo": 0.28, "wood_0": 0.205, "wood_1": 0.205,
+	"wet_0": 0.20, "wet_1": 0.20,
 }
 
 var settings_path := "user://htla_audio.cfg"

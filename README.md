@@ -8,6 +8,14 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 
 `0.0.5-dev` follows the v2 story through the Prologue and Chapter I. Start a new game for the revised opening. English is the default. The title menu offers Turkish and a still-image mode with instant text.
 
+### What's new
+
+- Wake up in first person, look at the crack above the bed and follow the camera into the apartment.
+- Explore six illustrated locations with a journal and a map that tracks the current objective. The journal supports mouse navigation.
+- Give the shop cat space to eat. In the park, help Mara with the bench or take the spare coupling to the tap. These encounters are optional.
+- Look for footprints on the wet street and the light in the school window. Character scale, walking animations, reflections and footstep levels have been revised.
+- Use one automatic checkpoint and five manual saves. Language, sound, display, reduced motion and map visibility share one settings screen.
+
 ## How to play
 
 1. Explore the apartment. The blue thread links a notebook and a locked drawer. Look for a ticket, a house key, a seaside photograph and a message.
@@ -24,14 +32,14 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 | Interact / advance dialogue | E or Enter; left-click an object or dialogue | Bottom face button |
 | Pause | Escape | Menu button |
 | Blue focus | Q after the swing | Left face button (Xbox X / PlayStation Square) |
-| Journal | Tab, then Left/Right to turn pages | Y, then D-pad |
+| Journal | Tab or click the journal button. Pick a note, use the wheel over the text, or press Left/Right. | Y, then D-pad |
 | Phone | P | Right shoulder |
 | Back | Escape | B |
 | Skip the opening or swing memory | R | Back / View |
 | Choose a dialogue response | Left/Right, then E; or click a choice | D-pad/stick, then bottom face button |
 | Fullscreen | F11 or the pause menu | Pause menu |
 
-Use the **Audio** option on the title screen or pause menu to adjust Master, Music, Ambience and Effects volumes. Press **Done** or Escape to close the panel; the settings are saved separately from story progress.
+Open **Settings** from the title or pause menu to adjust volume, language, reduced motion, fullscreen and the minimap. The blue arrow tracks your position and heading. A gold diamond marks the next objective, pale squares indicate exits and dots show nearby interactions. The map hides during dialogue and memories.
 
 The game starts in a resizable 1280 x 720 window. Fullscreen and minimize controls work in a standalone game window; when the game is embedded in the Godot editor, the editor controls its window.
 
@@ -52,7 +60,7 @@ The game currently includes its music, rain and effects in the repository. No se
 
 ## Progress and saves
 
-Use **Save** from the pause menu to create a checkpoint. Story progress is also saved at key moments. Select **Continue** on the title screen to resume; if the newest save is damaged and a valid previous checkpoint exists, the menu offers **Continue from backup**.
+**Continue** resumes the automatic story checkpoint. **Load Game** lists that checkpoint and five independent manual slots with location and time. Pause and choose **Save** to write a manual slot. The game asks before replacing a manual save or leaving a session to load another one. If a file becomes unreadable, its slot can use the last verified backup.
 
 Saves retain event IDs, choices and location checkpoints. An earlier city completion continues at the school window. The previous save format is backed up before conversion. See [save behavior](docs/PROJECT_ARCHITECTURE.md#save-behavior).
 
@@ -79,6 +87,7 @@ $godot = ".\.tools\Godot_v4.8-stable_win64_console.exe"
 & $godot --headless --path . res://tests/gameplay_flow_test.tscn
 & $godot --headless --path . --fixed-fps 60 res://tests/progression_test.tscn
 & $godot --headless --path . --fixed-fps 60 res://tests/walk_test.tscn
+& $godot --headless --path . --fixed-fps 60 res://tests/polish_test.tscn
 ```
 
 The tests cover scene loading, keyboard and mouse interaction, both apartment clue orders, the city route, Reflection, chapter completion, save recovery, audio cues, volume settings and interaction placement.

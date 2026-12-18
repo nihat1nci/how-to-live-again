@@ -1,5 +1,18 @@
 # Geliştirme durumu
 
+## 18 Aralık 2026 · Oynanış düzeltmeleri
+
+- Yeni oyunda önce yatağın üzerinden tavan çatlağı, ardından yatak kenarından botlar görülüyor. Kamera yatağın yanından yükselip oda görünümüne geçiyor. R geçişi atlıyor. Sabit görüntü ayarı kamera hareketini kapatıyor.
+- Görev ve konuşma panelleri metne göre boyutlanıyor. Konuşmacı adı ve tırnaklı replik iki dilde de ayrı gösteriliyor. Tabaklar, not, takvim ve saat oda çiziminin parçası. Market kedisi altı yürüyüş karesiyle kaba yaklaşıyor, başını eğiyor ve yedikten sonra uzaklaşıyor.
+- Parkta bankı tutmayı kabul edince hedef bankın sağ ucunu gösteriyor. Halkayı alınca hedef sağ çiçekliğin musluğuna geçiyor. İki yardım da isteğe bağlı. Salıncak anısından sonra harita önce park çıkışını, sokakta kafe camını işaretliyor.
+- Mavi odakta taş basamaklar ve ıslak ayak izleri ikinci sokak çizimiyle beliriyor. Elias görüşü kapatıyorsa konuşma sırasında kenara çekiliyor. Okuldaki çocuk ve tren pervazın arkasında. Bölümün bitiş metni pencere konuşmasından sonra görünüyor.
+- Ana menü ve duraklatma menüsü aynı Ayarlar ekranını açıyor. Dil, ses, hareket, tam ekran ve mini harita burada değiştiriliyor. Dil değişikliği açık konuşmaya, seçimlere ve telefona yansıyor.
+- Devam Et otomatik kaydı açıyor. Oyun Yükle ekranında otomatik kaydın yanında beş manuel yuva var. Duraklatma menüsünden manuel kayıt yapılabiliyor. Her yuva kendi yedeğini tutuyor. Kayıtlar konumu ve son tamamlanmış olayı saklıyor. Ara sahnenin veya konuşmanın ortasında kaydedince son tamamlanmış olaydan devam ediliyor.
+- Altı mekânın çizimli mini haritasında mavi ok oyuncunun yönünü, altın baklava hedefi, açık renk kareler çıkışları gösteriyor. Günlük düğmesi fareyle açılıyor. Soldan not seçilebiliyor. Metnin üzerinde tekerlekle veya alttaki düğmelerle sayfa değişiyor.
+- Elias ve aynadaki yansıması aynı çizimden geliyor. Yandan yürüyüş sekiz kareli. Oyuncunun katettiği mesafe adımları ve sesleri eşliyor. Dört adım sesinin tepe seviyesi önceki sürüme göre 10,7 dB daha düşük. Kulaklıkla dinleme yapılmadı.
+- Altı mekân için karakter boyları ayrı ayarlandı. Mara ve otomobil büyütüldü. Duraktaki yabancı, okul penceresindeki çocuk ve tren yeni çizimlerle gösteriliyor. Aracın çarpışma ve etkileşim alanları yeni gövdesine göre ayarlandı.
+- Godot 4.8 ile `tests/polish_test.tscn` içinde 294 kontrol geçti. İki dilde konuşma ve hedef yerleşimi, kayıtların birbirini etkilememesi, iptal, yedekten yükleme, engel içindeki konumu reddetme ve fareyle günlük kullanımı sınandı. İlerleme testinde 30, 60 ve 120 FPS hızlarının her birinde 492 kontrol geçti. Yürüyüş testi 17 etkileşimle okula ulaştı. Oyun görüntüleri 960 × 540 ve 1280 × 720 çözünürlüklerde kontrol edildi.
+
 ## 18 Aralık 2026 · 0.0.5-dev
 
 **P01–P03 ve I01–I06 oynanabilir.** Bu yerel geliştirme sürümünün son sahnesi okul penceresindeki çocuktur. **İlk eksik sahne II01, İlk yoklama.** İmzalı kâğıt, tam ad ve çocuğun üç diyalog dalı bu aşamada açılmıyor. II–V ve beş final henüz oynanamıyor. Kayıtta final alanı boş kalıyor.

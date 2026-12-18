@@ -40,13 +40,13 @@ func _check_audio_settings() -> void:
 	var menu := get_tree().current_scene
 	var button := menu.get_node("Options/AudioButton") as Button
 	button.pressed.emit()
-	var panel: Panel = menu.get_node("AudioSettings").panel
-	_expect(panel.get_node("Master").has_focus() and not button.is_visible_in_tree(), "audio owns the menu focus")
-	panel.get_node("Music").value = 0
+	var panel: PanelContainer = menu.get_node("AudioSettings").panel
+	_expect(panel.find_child("Master", true, false).has_focus() and not button.is_visible_in_tree(), "audio owns the menu focus")
+	panel.find_child("Music", true, false).value = 0
 	_expect(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "zero mutes music")
 	_expect(not AudioServer.is_bus_mute(AudioServer.get_bus_index("Ambience")), "rain is independent of music")
-	panel.get_node("Effects").value = 49
-	panel.get_node("Done").pressed.emit()
+	panel.find_child("Effects", true, false).value = 49
+	panel.find_child("Done", true, false).pressed.emit()
 	await get_tree().process_frame
 	_expect(button.has_focus(), "audio returns focus to the menu")
 	Sound.set_level("Effects", 100)
@@ -78,6 +78,15 @@ func _play_route(route: String) -> void:
 	var room := get_tree().current_scene
 	_expect(room.scene_file_path == ROOM, "New Game starts in the apartment")
 	_expect(Sound.effects.knock.playing and not room.player.can_move, "knock and wake up")
+	_expect(room.opening.texture.region.position.y < 4 and room.opening.visible, "opening starts under the ceiling")
+	_expect(room.hud.dialogue_label.position.x >= 15 and room.hud.dialogue_panel.size.x < 550, "short line stays inset")
+	if route == "answer":
+		_action("skip_scene")
+		_expect(room.player.can_move and room.room_camera.zoom == Vector2.ONE * 0.75, "skip restores overhead view")
+	else:
+		for line in 4:
+			room.hud.advance_dialogue()
+		_expect(room.opening.texture.region.position.y > 400, "sitting view follows the crack")
 	_finish_dialogue(room.hud)
 	_expect(room.player.can_move and GameManager.objective == GameManager.t("P01.OBJECTIVE"), "wake releases movement")
 	_expect(not GameManager.t("J.START").contains("Elias"), "name withheld before swing")
@@ -171,6 +180,9 @@ func _play_route(route: String) -> void:
 		Input.action_release("move_right")
 		_finish_dialogue(city.hud)
 		_expect("cat_trust" in GameManager.state.world_flags, "stepping away builds trust")
+		_expect(city.world_painter.feeding and not city.get_node("StrayCat").enabled, "cat walks before follow is offered")
+		await get_tree().create_timer(3.6).timeout
+		_expect(is_equal_approx(city.world_painter.cat_x, 223.0) and not city.world_painter.feeding, "cat finishes eating and leaves the bowl")
 		await _use_at(city, "StrayCat", Vector2(219, 414))
 		city = await _move_to(city, "ShopExit", Vector2(900, 431), "street")
 	if route == "announcement":
@@ -196,11 +208,18 @@ func _play_route(route: String) -> void:
 	_expect(not GameManager.reflection_unlocked, "swing requires meeting Mara")
 	await _use_at(city, "Mara", Vector2(356, 426))
 	_expect(city.hud.choice_active, "Mara offers optional help")
-	city.hud._on_choice_two_pressed()
+	if route == "answer":
+		city.hud._on_choice_one_pressed()
+		_finish_dialogue(city.hud)
+		_expect(city.hud.minimap._target() == "Board" and GameManager.objective == GameManager.t("I03.BOARD_TASK"), "accepted bench task matches the map")
+	else:
+		city.hud._on_choice_two_pressed()
 	if explore:
 		await _use_at(city, "Board", Vector2(475, 428))
 		await _use_at(city, "Cart", Vector2(124, 409))
+		_expect(city.hud.minimap._target() == "Beds" and GameManager.objective == GameManager.t("I03.WATER_TASK"), "map guides the coupling to the tap")
 		await _use_at(city, "Beds", Vector2(630, 422))
+		_expect(city.hud.minimap._target() == "Swing" and GameManager.pending_park_task().is_empty(), "return to swing after optional chores")
 		await _use_at(city, "Tea", Vector2(245, 424))
 		await _use_at(city, "Tea", Vector2(245, 424))
 		_expect(GameManager.life_count() == 4 and city.get_node("Coffee").enabled, "four unique activities")
@@ -213,10 +232,16 @@ func _play_route(route: String) -> void:
 	if route == "answer":
 		_action("pause")
 		city.hud._on_save_pressed()
+		var saves: Node = city.hud.get_node("SaveSlots")
+		saves.slots[3].pressed.emit()
+		_expect(SaveSystem.slot_info(3).get("place") == "park", "mid-memory save belongs to its manual slot")
+		saves.done.pressed.emit()
 		_expect(GameManager.paused and not GameManager.reflection_unlocked, "pause cannot complete the swing")
 		city.hud._on_main_menu_pressed()
 		await get_tree().scene_changed
-		get_tree().current_scene._on_continue_pressed()
+		var title := get_tree().current_scene
+		title.get_node("Options/LoadButton").pressed.emit()
+		title.get_node("SaveSlots").slots[3].pressed.emit()
 		await get_tree().scene_changed
 		city = get_tree().current_scene
 		_expect(city.place == "park" and city.player.can_move and not city.memory and not GameManager.reflection_unlocked, "mid-memory save resumes before the award")
@@ -226,7 +251,7 @@ func _play_route(route: String) -> void:
 	else:
 		_finish_dialogue(city.hud)
 	_expect(GameManager.reflection_unlocked and GameManager.t("J.START").contains("Elias") and city.player.can_move, "name and blue return together")
-	_expect(GameManager.objective == GameManager.t("I04.OBJECTIVE"), "café objective before returning to Mara")
+	_expect(GameManager.objective == GameManager.t("I04.LEAVE_PARK") and city.hud.minimap._target() == "ParkExit", "route to café begins at park exit")
 	_expect("park_call" in GameManager.state.memories and GameManager.state.ending_id.is_empty(), "memory is not an ending")
 	if explore:
 		_interact()
@@ -239,6 +264,7 @@ func _play_route(route: String) -> void:
 		_expect(city.place == "park" and not city.memory and city.player.can_move, "restored at park checkpoint")
 	_expect(GameManager.state.memories.count("park_call") == 1 and GameManager.state.abilities.count("blue") == 1 and GameManager.state.seen_events.count("I04.SWING.FIRST") == 1, "swing is idempotent")
 	city = await _move_to(city, "ParkExit", Vector2(54, 468), "street")
+	_expect(GameManager.objective == GameManager.t("I04.OBJECTIVE"), "street objective identifies café window")
 	await _use_at(city, "ClosedCafe", Vector2(1309, 518))
 	_expect(not GameManager.seen("I05.GLASS"), "blue focus required")
 	_blue(explore)
@@ -264,12 +290,17 @@ func _play_route(route: String) -> void:
 	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
 	_expect(not GameManager.seen("I06.STAIRS"), "side stairs require reflection")
 	_blue(not explore)
-	await _use_at(city, "UnderpassEcho", Vector2(1518, 537))
+	await _at(city, "UnderpassEcho", Vector2(1518, 537))
+	_interact()
+	await get_tree().create_timer(0.6).timeout
+	_expect(city.player.position.x <= 1460 if not GameManager.still_mode else city.player.position.x >= 1510, "stair reveal clears sightline unless motion is disabled")
+	_finish_dialogue(city.hud)
 	_expect(GameManager.seen("I06.STAIRS"), "side stairs revealed without a third crossing")
 	_expect(("pawprints" in GameManager.state.world_flags) == explore, "pawprints require following the cat")
 	city = await _move_to(city, "UnderpassEcho", Vector2(1518, 537), "school")
 	_finish_dialogue(city.hud)
 	_expect(GameManager.chapter_one_complete and GameManager.seen("I06.CHILD") and GameManager.state.ending_id == "", "school window ends Chapter I only")
+	_expect(city.hud.minimap._target().is_empty() and GameManager.objective == GameManager.t("I06.END"), "no repeat marker after the window")
 	await _continue_from_menu()
 	city = get_tree().current_scene
 	_expect(city.place == "school" and not city.hud.dialogue_active and not GameManager.reflection_active, "Continue restores school without replay")
@@ -396,6 +427,8 @@ func _write_fixture(value: String) -> void:
 	file.close()
 
 func _clear_test_files() -> void:
+	if FileAccess.file_exists(SaveSystem.slot_path(3)):
+		DirAccess.remove_absolute(SaveSystem.slot_path(3))
 	for suffix in ["", ".bak", ".tmp", ".cfg", ".v1.bak"]:
 		if FileAccess.file_exists(test_path + suffix):
 			DirAccess.remove_absolute(test_path + suffix)

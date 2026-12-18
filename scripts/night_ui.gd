@@ -33,4 +33,7 @@ static func button(control: Button) -> void:
 	control.add_theme_stylebox_override("normal", panel(Color("#172937"), Color("#385064")))
 	for state in ["hover", "pressed", "focus"]:
 		control.add_theme_stylebox_override(state, panel(Color("#253a49"), AMBER))
-	control.mouse_entered.connect(control.grab_focus)
+	control.mouse_entered.connect(func():
+		if not control.disabled and control.focus_mode != Control.FOCUS_NONE:
+			control.grab_focus()
+	)

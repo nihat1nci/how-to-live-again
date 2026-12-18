@@ -10,6 +10,7 @@ const MENU := "res://scenes/main_menu.tscn"
 const PLACES := ["room", "hall", "street", "market", "park", "school"]
 const LIFE := ["cat_trust", "bank_help", "watered", "played_ball", "concert", "shared_tea"]
 const SETTINGS := "user://htla_story.cfg"
+var settings_path := SETTINGS
 const REWARDS := {
 	"P02.PHOTO": {"inventory": ["photo"], "world_flags": ["photo_seen"]},
 	"P03.BOOK": {"inventory": ["small_key"]},
@@ -34,6 +35,7 @@ const NEEDS := {
 	"P03.TITLE": ["P03.DRAWER", "P02.PHOTO", "P03.PHONE"],
 	"I01.CALL": ["I01.BOARD"], "I01.FEED_CAT": ["I01.FOOD"], "I01.FOLLOW": ["I01.FEED_CAT"],
 	"I02.WARN": ["P03.TITLE"], "I03.MARA": ["I02.WARN"], "I03.BENCH": ["I03.MARA"],
+	"I03.BOARD_CHOICE": ["I03.MARA"],
 	"I03.RING": ["I03.MARA"], "I03.WATER": ["I03.RING"], "I03.TEA": ["I03.MARA"],
 	"I04.SWING.FIRST": ["I03.MARA"], "I04.NAME": ["I04.SWING.FIRST"],
 	"I05.GLASS": ["I04.SWING.FIRST"], "I05.CAFE": ["I05.GLASS"],
@@ -48,6 +50,8 @@ var current_scene_path := MENU
 var objective := ""
 var language := 0
 var still_mode := false
+var minimap_enabled := true
+var resume_position := Vector2.INF
 var arrival := ""
 var state: Dictionary
 var reflection_unlocked: bool:
@@ -58,9 +62,10 @@ var chapter_one_complete: bool:
 func _ready() -> void:
 	reset_milestone_state()
 	var settings := ConfigFile.new()
-	if FileAccess.file_exists(SETTINGS) and settings.load(SETTINGS) == OK:
+	if FileAccess.file_exists(settings_path) and settings.load(settings_path) == OK:
 		language = 1 if settings.get_value("story", "language") == "tr" else 0
 		still_mode = settings.get_value("story", "still", false) == true
+		minimap_enabled = settings.get_value("story", "minimap", true) == true
 
 func set_preferences(locale: int, still: bool) -> void:
 	language = clampi(locale, 0, 1)
@@ -68,7 +73,8 @@ func set_preferences(locale: int, still: bool) -> void:
 	var settings := ConfigFile.new()
 	settings.set_value("story", "language", "tr" if language else "en")
 	settings.set_value("story", "still", still_mode)
-	if settings.save(SETTINGS) != OK:
+	settings.set_value("story", "minimap", minimap_enabled)
+	if settings.save(settings_path) != OK:
 		push_warning("Story preferences could not be saved.")
 	language_changed.emit()
 	refresh_objective()
@@ -79,9 +85,14 @@ func t(key: String) -> String:
 		return key
 	var value: String = Words.LINES[key][language]
 	var speaker := "Elias" if reflection_unlocked else ("Sen" if language else "You")
-	return value.replace("@", speaker)
+	value = value.replace("@", speaker)
+	var separator := value.find(" — ")
+	if separator > 0:
+		return value.left(separator) + ": “" + value.substr(separator + 3) + "”"
+	return value
 
 func reset_milestone_state() -> void:
+	resume_position = Vector2.INF
 	state = {
 		"save_version": 2, "scene_id": "P01", "checkpoint_id": "room", "loop_index": 0,
 		"inventory": [], "abilities": [], "memories": [], "world_flags": [], "choices": {},
@@ -137,12 +148,21 @@ func record(id: String, branch := "") -> bool:
 	SaveSystem.save_game()
 	return true
 
+func pending_park_task() -> String:
+	if reflection_unlocked:
+		return ""
+	if has_item("coupling") and not seen("I03.WATER"):
+		return "I03.WATER_TASK"
+	if state.choices.get("I03.BOARD_CHOICE") == "help" and not seen("I03.BENCH"):
+		return "I03.BOARD_TASK"
+	return ""
+
 func refresh_objective() -> void:
 	var beat := "P01"
 	var target := "P01.OBJECTIVE"
 	if seen("I06.SCHOOL"):
 		beat = "I06"
-		target = "I06.END"
+		target = "I06.END" if seen("I06.CHILD") else "I06.LOOK"
 	elif seen("I05.CAFE"):
 		beat = "I06"
 		target = "I06.PICKUP"
@@ -177,8 +197,13 @@ func refresh_objective() -> void:
 		target = "I01.EXIT"
 	elif state.checkpoint_id == "market":
 		target = "I01.MARKET_EXIT"
-	elif state.checkpoint_id == "park" and reflection_unlocked and not seen("I05.CAFE"):
-		target = "I04.OBJECTIVE" if not seen("I05.GLASS") else "I05.NEXT"
+	elif state.checkpoint_id == "park":
+		if not pending_park_task().is_empty():
+			target = pending_park_task()
+		elif reflection_unlocked and not seen("I05.CAFE"):
+			target = "I04.LEAVE_PARK"
+	elif state.checkpoint_id == "street" and seen("I02.WARN") and not reflection_unlocked:
+		target = "I03.GATE"
 	set_objective(t(target))
 
 func set_objective(value: String) -> void:
@@ -187,6 +212,7 @@ func set_objective(value: String) -> void:
 		objective_changed.emit(value)
 
 func travel(place: String, from := "") -> void:
+	resume_position = Vector2.INF
 	arrival = from
 	state.checkpoint_id = place
 	reflection_active = false

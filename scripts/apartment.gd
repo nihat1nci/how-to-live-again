@@ -8,6 +8,10 @@ var player: CharacterBody2D
 var hud: CanvasLayer
 @onready var black_overlay: ColorRect = $Transition/BlackOverlay
 var room_painter: Node2D
+var room_camera: Camera2D
+var opening: TextureRect
+var opening_fade: Tween
+const AWAKENING := preload("res://assets/art/wake.png")
 
 func _ready() -> void:
 	GameManager.paused = false
@@ -16,6 +20,7 @@ func _ready() -> void:
 	Sound.enter(Sound.Place.ROOM)
 	_setup_room()
 	_setup_player()
+	SaveSystem.restore_position(player, Rect2(35, 181, 1141, 499))
 	_setup_hud()
 
 	if not GameManager.seen("P01.WAKE"):
@@ -54,7 +59,7 @@ func _setup_room() -> void:
 	_block("BathroomSink", Rect2(360, 165, 93, 62))
 
 
-	_create_interactable("FrozenClock", Vector2(532, 148), Vector2(102, 118), "ACT.CLOCK", _clock)
+	_create_interactable("FrozenClock", Vector2(515, 129), Vector2(87, 176), "ACT.CLOCK", _clock)
 	_create_interactable("Television", Vector2(786, 204), Vector2(146, 163), "ACT.TV", _inspect_television)
 	_create_interactable("Photograph", Vector2(522, 398), Vector2(90, 130), "ACT.PHOTO", _photo)
 	_create_interactable("Phone", Vector2(696, 539), Vector2(137, 110), "ACT.PHONE", _phone)
@@ -67,32 +72,72 @@ func _setup_room() -> void:
 	_create_interactable("Ceiling", Vector2(158, 299), Vector2(172, 145), "ACT.CEILING", _say.bind(["P01.CEIL", "P01.SHOES"]))
 	_create_interactable("Calendar", Vector2(133, 518), Vector2(95, 115), "ACT.CALENDAR", _calendar)
 	_create_interactable("Cup", Vector2(582, 386), Vector2(31, 155), "ACT.CUP", _say.bind(["P01.CUP"]))
-	_create_interactable("Plates", Vector2(996, 212), Vector2(79, 126), "ACT.PLATES", _say.bind(["P02.PLATES"]))
-	_create_interactable("Note", Vector2(1080, 212), Vector2(75, 126), "ACT.NOTE", _note)
+	_create_interactable("Plates", Vector2(1028, 213), Vector2(103, 141), "ACT.PLATES", _say.bind(["P02.PLATES"]))
+	_create_interactable("Note", Vector2(1108, 210), Vector2(56, 140), "ACT.NOTE", _note)
+	# The note is pinned above the dishes, with a separate approach on the floor.
+	var paper := CollisionShape2D.new()
+	var sheet := RectangleShape2D.new()
+	sheet.size = Vector2(38, 38)
+	paper.shape = sheet
+	paper.position = Vector2(1074, 104) - $Note.position
+	$Note.add_child(paper)
 
 func _setup_player() -> void:
 	player = PlayerScene.instantiate()
 	player.position = Vector2(252, 369)
 	player.can_move = false
 	add_child(player)
-	var camera := Camera2D.new()
-	camera.position = Vector2(640, 360)
-	camera.zoom = Vector2(0.75, 0.75)
-	add_child(camera)
+	room_camera = Camera2D.new()
+	room_camera.position = Vector2(640, 360)
+	room_camera.zoom = Vector2(0.75, 0.75)
+	add_child(room_camera)
 
 func _setup_hud() -> void:
 	hud = HUDScene.instantiate()
 	add_child(hud)
-	# Keep the mirror and clock visible beside the objective.
-	hud.objective_panel.position.x = 960 - hud.objective_panel.size.x - 18
 
 func _start_opening_sequence() -> void:
 	black_overlay.hide()
-	room_painter.knock_start = room_painter.clock
+	opening = TextureRect.new()
+	opening.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	opening.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Transition.add_child(opening)
+	opening.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.line_shown.connect(_opening_line)
 	Sound.play("knock")
-	hud.say(["P01.KNOCK", "P01.VOICE", "P01.WHO", "P01.SHOES"], _awaken, true)
+	hud.say(["P01.KNOCK", "P01.CEIL", "P01.VOICE", "P01.WHO", "P01.SHOES"], _awaken, true)
+
+func _opening_line(remaining: int) -> void:
+	if remaining != 4 and remaining != 0:
+		return
+	var view := AtlasTexture.new()
+	view.atlas = AWAKENING
+	var half := AWAKENING.get_height() / 2.0
+	view.region = Rect2(2, (0.0 if remaining == 4 else half) + 2, AWAKENING.get_width() - 4, half - 4)
+	opening.texture = view
+	if GameManager.still_mode:
+		return
+	if opening_fade:
+		opening_fade.kill()
+	opening.modulate = Color("#131729")
+	opening_fade = create_tween()
+	opening_fade.tween_property(opening, "modulate", Color.WHITE, 0.66 if remaining == 4 else 0.32).set_trans(Tween.TRANS_SINE)
 
 func _awaken() -> void:
+	hud.line_shown.disconnect(_opening_line)
+	if opening_fade:
+		opening_fade.kill()
+	if GameManager.still_mode or hud.skipped:
+		opening.queue_free()
+	else:
+		# Rise from the bedside, then settle at the regular overhead camera.
+		room_camera.zoom = Vector2.ONE * 1.32
+		room_camera.position = Vector2(375, 320)
+		var rise := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		rise.tween_property(opening, "modulate:a", 0.0, 0.36)
+		rise.tween_property(room_camera, "zoom", Vector2.ONE * 0.75, 1.16)
+		rise.tween_property(room_camera, "position", Vector2(640, 360), 1.16)
+		rise.chain().tween_callback(opening.queue_free)
 	GameManager.record("P01.WAKE")
 	player.can_move = true
 	_refresh()
@@ -179,7 +224,7 @@ func _phone() -> void:
 	elif GameManager.record("P03.PHONE"):
 		_refresh()
 		hud.phone_closed.connect(_reply, CONNECT_ONE_SHOT)
-		hud.show_phone_message(GameManager.t("HUD.PHONE"), GameManager.t("P03.PHONE"))
+		hud.show_story_phone("P03.PHONE")
 	else:
 		_blank_phone()
 
@@ -187,7 +232,7 @@ func _reply() -> void:
 	hud.say(["P03.REPLY"], _blank_phone)
 
 func _blank_phone() -> void:
-	hud.show_phone_message(GameManager.t("HUD.PHONE"), GameManager.t("HUD.NO_MSG"))
+	hud.show_story_phone("HUD.NO_MSG")
 
 func _try_door() -> void:
 	if not GameManager.is_exit_puzzle_complete():

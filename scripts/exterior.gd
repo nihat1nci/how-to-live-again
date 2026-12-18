@@ -33,6 +33,8 @@ func _ready() -> void:
 	Sound.enter(Sound.Place.STREET if outside else Sound.Place.ROOM)
 	_setup_world(outside)
 	_setup_player(outside)
+	var top := 394 if place in ["park", "school"] else 381
+	SaveSystem.restore_position(player, Rect2(9, 484, 1583, 185) if place == "street" else Rect2(9, top, 943, 492 - top))
 	hud = HUDScene.instantiate()
 	add_child(hud)
 	match place:
@@ -140,18 +142,29 @@ func _refresh() -> void:
 			world_painter.stranger.visible = not GameManager.seen("I02.WARN")
 			rain.reverse = lost
 		"market":
-			$StrayCat.enabled = not GameManager.seen("I01.FOLLOW")
+			$StrayCat.enabled = not world_painter.feeding and not GameManager.seen("I01.FOLLOW")
 			$StrayCat.prompt_text = "ACT.FOLLOW" if GameManager.seen("I01.FEED_CAT") else "ACT.CAT"
 			$Checkout.prompt_text = "ACT.CALL" if GameManager.has_item("number") and not GameManager.seen("I01.CALL") else "ACT.TILL"
 		"park":
 			$Mara.prompt_text = "ACT.MARA" if GameManager.seen("I03.MARA") else "ACT.WOMAN"
 			$Swing.prompt_text = "ACT.REPLAY" if GameManager.reflection_unlocked else "ACT.SWING"
 			$Coffee.enabled = GameManager.life_count() >= 4
-			$Board.enabled = not GameManager.seen("I03.BENCH")
+			var met := GameManager.seen("I03.MARA")
+			$Board.enabled = met and not GameManager.seen("I03.BENCH")
+			$Cart.enabled = met and not GameManager.has_item("coupling")
+			$Tea.enabled = met
+			$Beds.enabled = met
+			$Beds.prompt_text = "ACT.WET_BEDS" if GameManager.seen("I03.WATER") else ("ACT.WATER_BEDS" if GameManager.has_item("coupling") else "ACT.BEDS")
 			if GameManager.reflection_unlocked:
 				hud.hint.text = GameManager.t("HUD.STREET") + "   ←"
 
 func _process(delta: float) -> void:
+	if place == "market":
+		$StrayCat.position.x = world_painter.cat_x
+		$StrayCat.enabled = not world_painter.feeding and not GameManager.seen("I01.FOLLOW")
+	if place == "street":
+		# Keep the roof in front of pedestrians on the far side of the car.
+		world_painter.car.z_index = 32 if player.position.y < 583 else 2
 	if travelling or GameManager.dialogue_active or GameManager.paused:
 		return
 	if place == "market":
@@ -231,7 +244,6 @@ func _update_cat() -> void:
 	if GameManager.seen("I01.FOOD") and not GameManager.seen("I01.FEED_CAT") and player.position.distance_to(feed_origin) > 85 and absf(player.position.x - 361) > 85:
 		GameManager.record("I01.FEED_CAT")
 		world_painter.feed_cat()
-		$StrayCat.position.x = 223
 		hud.say(["I01.FED"])
 		_refresh()
 
@@ -239,8 +251,8 @@ func _street() -> void:
 	_zone("HallDoor", 105, 104, "ACT.HALL", _go.bind("hall"), 465, 164)
 	_zone("Payphone", 296, 92, "ACT.BOOTH", _payphone, 464, 196)
 	_zone("ConvenienceStore", 486, 174, "ACT.MARKET", _go.bind("market"), 459, 202)
-	_wall("CarBody", Rect2(471, 589, 194, 38))
-	_zone("Car", 582, 216, "ACT.CAR", _car, 611, 117)
+	_wall("CarBody", Rect2(411, 583, 309, 51))
+	_zone("Car", 569, 316, "ACT.CAR", _car, 621, 113)
 	_zone("BusStop", 807, 202, "ACT.TALK", _stranger, 480, 216)
 	_zone("ParkGate", 1080, 178, "ACT.PARK", _gate, 487, 218)
 	_zone("ClosedCafe", 1308, 88, "ACT.GLASS", _glass.bind(false), 469, 191)
@@ -252,6 +264,7 @@ func _street() -> void:
 
 func _car() -> void:
 	if GameManager.record("I01.CAR"):
+		world_painter.car.queue_redraw()
 		Sound.play("door")
 		hud.say(["I01.CAR"])
 	else:
@@ -290,9 +303,9 @@ func _park() -> void:
 	_zone("ParkExit", 56, 107, "HUD.STREET", _go.bind("street"), 466, 85)
 	_zone("Cart", 120, 107, "ACT.CART", _cart, 350, 150)
 	_zone("Tea", 246, 80, "ACT.TEA", _tea)
-	_zone("Mara", 357, 112, "ACT.WOMAN", _mara)
+	_zone("Mara", 334, 120, "ACT.WOMAN", _mara, 339, 235)
 	_zone("Board", 481, 99, "ACT.BENCH", _board)
-	_zone("Beds", 631, 116, "ACT.BEDS", _water)
+	_zone("Beds", 622, 136, "ACT.BEDS", _water)
 	_zone("Swing", 805, 148, "ACT.SWING", _swing)
 	_zone("Coffee", 555, 71, "ACT.COFFEE", hud.say.bind(["I03.COFFEE", "I03.COFFEE_A"]), 462, 64)
 
@@ -301,6 +314,8 @@ func _mara() -> void:
 		hud.say(["I03.PLANK", "I03.ALONE", "I03.HERE", "I03.BOX", "I03.NAME", "I03.UNKNOWN", "I03.LATER"], _met_mara)
 	elif GameManager.reflection_unlocked and GameManager.record("I04.NAME"):
 		hud.say(["I04.RETURN", "I03.MARA.NAME_RETURN"])
+	elif GameManager.pending_park_task() == "I03.BOARD_TASK":
+		hud.say(["I03.OTHER"])
 	elif not GameManager.seen("I03.BENCH"):
 		_offer_board()
 	else:
@@ -317,9 +332,11 @@ func _offer_board() -> void:
 
 func _board_choice(answer: int) -> void:
 	if answer == 0:
+		GameManager.record("I03.BOARD_CHOICE", "help")
 		hud.say(["I03.OTHER"])
 	else:
 		GameManager.record("I03.DEFER")
+	_refresh()
 
 func _board() -> void:
 	if not GameManager.seen("I03.MARA"):
@@ -337,6 +354,7 @@ func _cart() -> void:
 		_mara()
 		return
 	GameManager.record("I03.RING")
+	_refresh()
 	hud.say(["I03.RING"])
 
 func _water() -> void:
@@ -472,6 +490,9 @@ func _underpass() -> void:
 		Sound.play("echo", 0.68)
 		_refresh()
 		hud.say(["I06.TRACE", "I06.STAIRS"])
+		if player.position.x > 1472 and not GameManager.still_mode:
+			# Take one step out of the sightline while reading the traces.
+			player.dialogue_destination = Vector2(1455, 555)
 
 func _cross_street() -> void:
 	player.position = Vector2(711, 560)

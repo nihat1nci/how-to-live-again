@@ -27,13 +27,19 @@ const AudioSettings := preload("res://scripts/audio_settings.gd")
 @onready var window_mode_button: Button = $PausePanel/WindowModeButton
 
 var dialogue_queue: Array[String] = []
+var story_keys: Array = []
+var choice_keys: Array[String] = []
+var phone_key := ""
 var dialogue_active: bool = false
 var choice_active: bool = false
 var phone_active: bool = false
 var typewriter_progress: float = 0.0
 var previous_focus: Control
+var minimap := preload("res://scripts/minimap.gd").new()
+var notes_button := Button.new()
 var journal := preload("res://scripts/journal.gd").new()
 var skippable := false
+var skipped := false
 var hint := Label.new()
 var memory_image := TextureRect.new()
 
@@ -50,6 +56,7 @@ func memory_frame(index: int) -> void:
 
 func _ready() -> void:
 	_apply_theme()
+	get_viewport().size_changed.connect(_layout)
 	memory_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	memory_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	memory_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -57,14 +64,22 @@ func _ready() -> void:
 	add_child(memory_image)
 	move_child(memory_image, 0)
 	$ChoicePanel/ChoiceHint.text = "←   /   →      E"
-	$ObjectivePanel/ObjectiveTitle.text = GameManager.t("HUD.GOAL")
-	$ReflectionOverlay/ModeLabel.text = GameManager.t("HUD.BLUE")
-	phone_continue.text = GameManager.t("HUD.CLICK")
-	$PausePanel/PauseTitle.text = GameManager.t("MENU.PAUSE")
-	$PausePanel/ResumeButton.text = GameManager.t("MENU.RESUME")
-	$PausePanel/MinimizeButton.text = GameManager.t("MENU.MIN")
-	$PausePanel/AudioButton.text = GameManager.t("MENU.AUDIO")
-	$PausePanel/MainMenuButton.text = GameManager.t("MENU.BACK")
+	notes_button.name = "JournalButton"
+	notes_button.focus_mode = Control.FOCUS_NONE
+	notes_button.pressed.connect(show_notes)
+	UI.button(notes_button)
+	notes_button.add_theme_font_override("font", UI.font(["Segoe UI", "DejaVu Sans"], 0, 600))
+	notes_button.add_theme_font_size_override("font_size", 10)
+	for state in ["normal", "focus", "hover", "pressed"]:
+		notes_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	notes_button.size = Vector2(82, 20)
+	add_child(notes_button)
+	add_child(minimap)
+	move_child(minimap, notes_button.get_index())
+	_layout()
+	journal.closed.connect(_close_notes)
+	GameManager.language_changed.connect(_translate)
+	_translate(false)
 	journal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	journal.hide()
 	add_child(journal)
@@ -78,6 +93,7 @@ func _ready() -> void:
 	hint.add_theme_color_override("font_outline_color", UI.INK)
 	add_child(hint)
 	$PausePanel/AudioButton.pressed.connect(_open_audio)
+	$PausePanel/LoadButton.pressed.connect(func(): preload("res://scripts/save_slots.gd").open(self, $PausePanel/LoadButton))
 	if Engine.is_embedded_in_editor():
 		window_mode_button.disabled = true
 		$PausePanel/MinimizeButton.disabled = true
@@ -93,13 +109,65 @@ func _ready() -> void:
 	GameManager.objective_changed.connect(_on_objective_changed)
 	_on_objective_changed(GameManager.objective)
 
+func _translate(refresh := true) -> void:
+	$ObjectivePanel/ObjectiveTitle.text = GameManager.t("HUD.GOAL")
+	$ReflectionOverlay/ModeLabel.text = GameManager.t("HUD.BLUE")
+	phone_continue.text = GameManager.t("HUD.CLICK")
+	$PausePanel/PauseTitle.text = GameManager.t("MENU.PAUSE")
+	var labels := {"Resume": "RESUME", "Minimize": "MIN", "Audio": "SETTINGS", "Save": "SAVE", "Load": "LOAD", "MainMenu": "BACK"}
+	for action in labels:
+		var key: String = labels[action]
+		pause_panel.get_node(action + "Button").text = GameManager.t("MENU." + key)
+	_on_window_mode_changed(DisplayManager.is_fullscreen())
+	notes_button.text = ("Günlük" if GameManager.language else "Journal") + "  [Tab]"
+	notes_button.tooltip_text = GameManager.t("HUD.JOURNAL")
+	continue_label.text = GameManager.t("HUD.SKIP" if skippable else "HUD.NEXT")
+	if refresh and dialogue_active:
+		_refresh_conversation()
+		_layout()
+	if refresh and get_parent().has_method("_refresh"):
+		get_parent()._refresh()
+		if memory_image.visible:
+			objective_panel.hide()
+		if get_viewport().get_camera_2d() and GameManager.state.checkpoint_id == "street":
+			get_viewport().get_camera_2d().position_smoothing_enabled = not GameManager.still_mode
+
+func _refresh_conversation() -> void:
+	# Keep the same line and callbacks when changing language during a pause.
+	if choice_active and choice_keys.size() == 3:
+		choice_label.text = GameManager.t(choice_keys[0])
+		choice_one.text = GameManager.t(choice_keys[1])
+		choice_two.text = GameManager.t(choice_keys[2])
+	elif phone_active and not phone_key.is_empty():
+		phone_title.text = "03:17    /    " + GameManager.t("HUD.PHONE").to_upper()
+		phone_message.text = GameManager.t(phone_key)
+		typewriter_progress = phone_message.text.length()
+		phone_message.visible_characters = -1
+	elif story_keys.size() > dialogue_queue.size():
+		var at := story_keys.size() - dialogue_queue.size() - 1
+		dialogue_label.text = GameManager.t(story_keys[at])
+		for i in dialogue_queue.size():
+			dialogue_queue[i] = GameManager.t(story_keys[at + i + 1])
+		typewriter_progress = dialogue_label.text.length()
+		dialogue_label.visible_characters = -1
+
 func _apply_theme() -> void:
 	var prose := UI.font(["Segoe UI", "DejaVu Sans"], 0, 500)
 	var book := UI.font(["Georgia", "Constantia", "DejaVu Serif"])
 	var small := UI.font(["Consolas", "DejaVu Sans Mono"], 1)
 	var blue := Color("#9bdffe")
-	for panel: Panel in [objective_panel, dialogue_panel, pause_panel, choice_panel]:
-		panel.add_theme_stylebox_override("panel", UI.panel(Color("#07121ef2"), UI.AMBER))
+	for panel: Panel in [pause_panel, choice_panel]:
+		panel.add_theme_stylebox_override("panel", UI.panel(Color("#0b1c2ad9"), UI.AMBER))
+	for panel: Panel in [objective_panel, dialogue_panel]:
+		var glass := UI.panel(Color("#0b1c2ab8" if panel == objective_panel else "#0a1929c0"), Color("#dfb57cce"), 2)
+		glass.set_corner_radius_all(5)
+		glass.shadow_size = 4
+		panel.add_theme_stylebox_override("panel", glass)
+	for label: Label in [objective_label, dialogue_label, continue_label, $ObjectivePanel/ObjectiveTitle]:
+		label.add_theme_color_override("font_shadow_color", Color("#000816dd"))
+		label.add_theme_constant_override("shadow_offset_y", 1)
+		label.add_theme_constant_override("shadow_offset_x", 0)
+		label.add_theme_constant_override("line_spacing", 2)
 	for label: Label in [$ObjectivePanel/ObjectiveTitle, continue_label, phone_continue, phone_title, $ChoicePanel/ChoiceHint, $ReflectionOverlay/ModeLabel]:
 		label.add_theme_font_override("font", small)
 		label.add_theme_font_size_override("font_size", 11)
@@ -115,10 +183,13 @@ func _apply_theme() -> void:
 	phone_message.add_theme_font_override("font", prose)
 	phone_message.add_theme_font_size_override("font_size", 15)
 	objective_label.add_theme_font_override("font", prose)
-	objective_label.add_theme_font_size_override("font_size", 14)
+	objective_label.add_theme_font_size_override("font_size", 13)
+	$ObjectivePanel/ObjectiveTitle.add_theme_font_size_override("font_size", 9)
+	continue_label.add_theme_font_size_override("font_size", 10)
 	for label: Label in [dialogue_label, choice_label, $PausePanel/PauseTitle]:
 		label.add_theme_font_override("font", book)
 		label.add_theme_font_size_override("font_size", 18)
+	dialogue_label.add_theme_font_size_override("font_size", 16)
 	$PausePanel/PauseTitle.add_theme_color_override("font_color", UI.AMBER)
 	for container: Panel in [pause_panel, choice_panel]:
 		for child in container.get_children():
@@ -126,8 +197,49 @@ func _apply_theme() -> void:
 				UI.button(child)
 				child.add_theme_font_override("font", prose)
 
+func _measure(label: Label, min_width: float, max_width: float) -> Vector2:
+	var font := label.get_theme_font("font")
+	var points := label.get_theme_font_size("font_size")
+	var single := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	var width := clampf(ceilf(single) + 5, min_width, max_width)
+	# Reflow at the new width first. Otherwise the previous line's minimum
+	# height can push a short reply into the continue prompt.
+	label.size.x = width
+	var wrapped := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, width, points)
+	# Ask the Label to update its shaping cache too. During a typewriter
+	# reveal the rendered line count can lag behind the full text.
+	var rows := maxi(label.get_line_count(), roundi(wrapped.y / font.get_height(points)))
+	var height := label.get_line_height() + label.get_theme_constant("line_spacing")
+	return Vector2(width, rows * height)
+
+func _layout() -> void:
+	var viewport := get_viewport().get_visible_rect().size
+	var home: bool = GameManager.state.checkpoint_id == "room"
+	var goal := _measure(objective_label, 104, minf(211, viewport.x * 0.235))
+	objective_panel.size = goal + Vector2(24, 23)
+	objective_panel.position = Vector2(roundf((viewport.x - objective_panel.size.x) * 0.60) if home else 15.0, 13)
+	$ObjectivePanel/ObjectiveTitle.position = Vector2(12, 3)
+	$ObjectivePanel/ObjectiveTitle.size = Vector2(goal.x, 13)
+	objective_label.position = Vector2(12, 15)
+	objective_label.size = goal
+	var lines := _measure(dialogue_label, 268, minf(510, viewport.x * 0.55))
+	dialogue_panel.size = lines + Vector2(38, 40)
+	dialogue_panel.pivot_offset = dialogue_panel.size * 0.5
+	dialogue_panel.position = Vector2(roundf((viewport.x - dialogue_panel.size.x) / 2.0), viewport.y - dialogue_panel.size.y - 22)
+	dialogue_label.size = lines
+	dialogue_label.position = Vector2(19, 11)
+	continue_label.position = Vector2(dialogue_panel.size.x - 225, dialogue_panel.size.y - 22)
+	continue_label.size = Vector2(209, 16)
+	minimap.position = Vector2(15 if home else viewport.x - minimap.size.x - 15, 13)
+	notes_button.position = minimap.position + Vector2(minimap.size.x - notes_button.size.x - 1, 1)
+	$ReflectionOverlay/ModeLabel.position.y = notes_button.position.y + notes_button.size.y + 4
+
 func _process(delta: float) -> void:
 	hint.visible = not GameManager.dialogue_active and not GameManager.paused
+	notes_button.visible = hint.visible
+	minimap.visible = hint.visible and GameManager.minimap_enabled
+	$ReflectionOverlay/ModeLabel.visible = not GameManager.minimap_enabled
+	notes_button.modulate = Color.WHITE if GameManager.minimap_enabled else Color("#ffe4ba")
 	if not dialogue_active or GameManager.paused or choice_active:
 		return
 	if phone_active:
@@ -146,14 +258,22 @@ func say(keys: Array, after := Callable(), can_skip := false) -> void:
 	if after.is_valid():
 		dialogue_finished.connect(after, CONNECT_ONE_SHOT)
 	skippable = can_skip
+	skipped = false
 	continue_label.text = GameManager.t("HUD.SKIP" if can_skip else "HUD.NEXT")
-	show_dialogue(lines)
+	show_dialogue(lines, keys)
 
 func ask(question: String, first: String, second: String, after: Callable) -> void:
 	choice_selected.connect(after, CONNECT_ONE_SHOT)
 	show_choices(GameManager.t(question), [GameManager.t(first), GameManager.t(second)])
+	choice_keys = [question, first, second]
+
+func _close_notes() -> void:
+	journal.hide()
+	GameManager.dialogue_active = false
 
 func show_notes() -> void:
+	if GameManager.paused or GameManager.dialogue_active:
+		return
 	GameManager.dialogue_active = true
 	journal.open()
 
@@ -162,24 +282,24 @@ func _input(event: InputEvent) -> void:
 		return
 	if journal.visible:
 		if event.is_action_pressed("journal") or event.is_action_pressed("back") or event.is_action_pressed("pause"):
-			journal.hide()
-			GameManager.dialogue_active = false
+			_close_notes()
 		elif event.is_action_pressed("ui_left") or event.is_action_pressed("move_left"):
 			journal.step(-1)
 		elif event.is_action_pressed("ui_right") or event.is_action_pressed("move_right") or event.is_action_pressed("interact"):
 			journal.step(1)
-		elif event is InputEventMouseButton and event.pressed:
-			if event.button_index == MOUSE_BUTTON_RIGHT:
-				journal.hide()
-				GameManager.dialogue_active = false
-			else:
-				journal.step(-1 if event.position.x < 480 else 1)
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			_close_notes()
+		elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not journal.index_scroll.get_global_rect().has_point(event.position):
+			journal.step(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+		else:
+			return
 		get_viewport().set_input_as_handled()
 		return
 	if phone_active and (event.is_action_pressed("back") or event.is_action_pressed("phone")):
 		phone_message.visible_characters = -1
 		_advance_phone_message()
 	elif skippable and dialogue_active and event.is_action_pressed("skip_scene"):
+		skipped = true
 		dialogue_queue.clear()
 		_show_next_line()
 	elif not GameManager.dialogue_active and event.is_action_pressed("journal"):
@@ -187,7 +307,7 @@ func _input(event: InputEvent) -> void:
 	elif not GameManager.dialogue_active and event.is_action_pressed("phone"):
 		if GameManager.has_item("phone"):
 			var message := "I06.PASS2" if GameManager.seen("I06.PASS2") else ("I04.VOICE" if GameManager.reflection_unlocked else "HUD.NO_MSG")
-			show_phone_message(GameManager.t("HUD.PHONE"), GameManager.t(message))
+			show_story_phone(message)
 		else:
 			say(["HUD.NO_PHONE"])
 	else:
@@ -195,6 +315,8 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if journal.visible:
+		return
 	if event.is_action_pressed("pause"):
 		toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -218,9 +340,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_objective_changed(value: String) -> void:
 	objective_label.text = value
-	objective_panel.visible = value != ""
+	_layout()
+	objective_panel.visible = value != "" and not memory_image.visible
 
-func show_dialogue(lines: Array) -> void:
+func show_dialogue(lines: Array, keys := []) -> void:
+	story_keys = keys.duplicate()
 	phone_active = false
 	phone_panel.visible = false
 	choice_active = false
@@ -248,7 +372,9 @@ func _show_next_line() -> void:
 		dialogue_panel.visible = false
 		dialogue_finished.emit()
 		return
+	dialogue_label.visible_characters = -1
 	dialogue_label.text = dialogue_queue.pop_front()
+	_layout()
 	line_shown.emit(dialogue_queue.size())
 	dialogue_label.visible_characters = -1 if GameManager.still_mode else 0
 	typewriter_progress = float(dialogue_label.text.length()) if GameManager.still_mode else 0.0
@@ -265,7 +391,12 @@ func _advance_dialogue_input() -> void:
 	else:
 		advance_dialogue()
 
+func show_story_phone(key: String) -> void:
+	show_phone_message(GameManager.t("HUD.PHONE"), GameManager.t(key))
+	phone_key = key
+
 func show_phone_message(sender: String, message: String) -> void:
+	phone_key = ""
 	dialogue_queue.clear()
 	choice_active = false
 	choice_panel.visible = false
@@ -306,6 +437,7 @@ func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func show_choices(question: String, choices: Array) -> void:
+	choice_keys.clear()
 	if choices.size() != 2:
 		push_error("The current choice panel requires exactly two choices.")
 		return
@@ -364,10 +496,7 @@ func _on_window_mode_changed(is_fullscreen: bool) -> void:
 		window_mode_button.text = GameManager.t("MENU.WINDOW" if is_fullscreen else "MENU.FULL")
 
 func _on_save_pressed() -> void:
-	if SaveSystem.save_game():
-		$PausePanel/SaveButton.text = GameManager.t("MENU.SAVED")
-	else:
-		$PausePanel/SaveButton.text = GameManager.t("MENU.FAILED")
+	preload("res://scripts/save_slots.gd").open(self, $PausePanel/SaveButton, true)
 
 func _on_main_menu_pressed() -> void:
 	get_tree().paused = false

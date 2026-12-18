@@ -2,26 +2,35 @@
 
 ## Source and use
 
-The background illustrations and the three additional sprite sheets were generated for HOW TO LIVE AGAIN with OpenAI's built-in ImageGen tool. They are included in the playable prototype. Review asset provenance and disclosure requirements before a commercial release.
+The background illustrations and sprite sheets were generated for HOW TO LIVE AGAIN with OpenAI's built-in ImageGen tool. They are included in the playable prototype. Review asset provenance and disclosure requirements before a commercial release.
 
 | File | Source pixels | Godot placement |
 | --- | --- | --- |
 | `assets/art/menu.png` | 1672 × 941 | Title background at 960 × 540 logical units |
-| `assets/art/room.png` | 1671 × 941 | Apartment at 1280 × 720 world units |
+| `assets/art/room.png` | 1671 × 941 | Original apartment painting, retained for reference |
+| `assets/art/interior.png` | 1670 × 941 | Apartment with the clock, plates, note and calendar at 1280 × 720 world units |
+| `assets/art/wake.png` | 1182 × 1330 | Two first-person views stacked vertically, from the ceiling to the bedside |
+| `assets/art/garden.png` | 1672 × 941 | Park with the cart, tea, bench, tap and swing at 960 × 540 |
+| `assets/art/passage.png` | 1870 × 841 | Alternate street with footprints and stairs revealed in blue focus |
+| `assets/art/tabby.png` | 1254 × 1254 | Six walking poses, two lowered poses and a bowl |
+| `assets/art/atlas.png` | 1536 × 1024 | Six minimaps in two columns, in the order of `GameManager.PLACES` |
 | `assets/art/street.png` | 1870 × 841 | Scrolling street at 1600 × 720 world units |
 | `assets/art/chapter_one.png` | 1672 × 941 | Hallway, shop, park and school in four regions |
 | `assets/art/memories.png` | 1672 × 941 | Swing, shoelaces, café and napkin in four regions |
 | `assets/art/people_and_car.png` | 1254 × 1254 | Two car states, Mara and a grey cat with transparent backgrounds |
+| `assets/art/elias.png` | 1254 × 1254 | Standing views, frontal and rear strides, washstand portrait |
+| `assets/art/elias_walk.png` | 1536 × 1024 | Eight side-facing steps, mirrored for leftward motion |
+| `assets/art/encounters.png` | 1536 × 1024 | Stranger and umbrella, child and wooden train |
 
-The title illustration depicts the protagonist. In playable scenes, the character and stranger are independent pixel figures assembled from palette maps in `scripts/figure.gd`. Godot draws the traces, digital clock, phone, ripples and school window animation. The new sheets are sampled by region, leaving all three earlier paintings in place. System fonts are resolved at runtime. No third-party font files are bundled.
+The title illustration depicts the protagonist. In playable scenes, `scripts/figure.gd` selects transparent regions from the character sheets. Godot draws the phone, ripples, cat tracks and school window animation. The child and toy sit behind the original painted window frame. System fonts are resolved at runtime. No third-party font files are bundled.
 
 ## Registration and motion
 
-For v0.0.4, ImageGen moved the mirror and faucet from the open floor to a tiled washstand on the back wall. Its collision footprint starts at (360, 165). The clock sits to its right at (532, 126). The apartment objective appears on the right to leave both visible.
+The washstand footprint starts at (360, 165). The illustrated clock sits at (514, 57). The objective appears over the window to keep the clock and kitchen visible. The note has its own hit area on the tile above the plates, with a separate keyboard approach at the counter.
 
-The figure scales from the feet by 1.75 in the apartment and 1.4 on the street. The stranger uses the street scale. The player's 18 × 24 contact rectangle stays at floor level.
+Each location has a world-space height in `figure.gd`. The player's 18 × 24 contact rectangle stays at floor level. Distance traveled drives both the walk cycle and alternating footstep sounds. The car uses a separate depth layer so the roof occludes passing feet on the far sidewalk.
 
-The apartment camera shows the entire room. Obstacles use the furniture footprints, and interaction areas extend to the floor in front of them. The street camera scrolls horizontally. The top edge of the sidewalk starts at world y = 472.
+The first-person opening uses two illustrations. After the second view the apartment camera pulls back from the bed to show the entire room. Skipping the opening or enabling reduced motion bypasses camera travel. Obstacles use the furniture footprints, and interaction areas extend to the floor in front of them. The street camera scrolls horizontally. The top edge of the sidewalk starts at world y = 472.
 
 Both locations draw light falloff from a shared radial gradient. Rain uses a single drawing node with two depths and pavement ripples. Reflection reveals footprints and an illuminated stairwell. The saved chapter flag restores the lit windows on Continue.
 

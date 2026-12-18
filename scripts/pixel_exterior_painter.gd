@@ -1,6 +1,8 @@
 extends "res://scripts/atmosphere.gd"
 
 const STREET := preload("res://assets/art/street.png")
+const PASSAGE := preload("res://assets/art/passage.png")
+const MEMORIES := preload("res://assets/art/memories.png")
 const CARS := preload("res://assets/art/people_and_car.png")
 const Figure := preload("res://scripts/figure.gd")
 const WINDOWS := [
@@ -12,27 +14,41 @@ var stranger := Figure.new()
 const UI := preload("res://scripts/night_ui.gd")
 var letters := UI.font(["Consolas", "DejaVu Sans Mono"], 1, 700)
 var rings := 0
+var reveal := 0.0
+var car := Node2D.new()
 
 func _ready() -> void:
 	super()
 	stranger.stranger = true
 	stranger.position = Vector2(819, 504)
 	add_child(stranger)
+	add_child(car)
+	car.draw.connect(_car)
+
+func _process(delta: float) -> void:
+	super(delta)
+	var discovered := GameManager.seen("I06.STAIRS") and not GameManager.chapter_one_complete
+	var focus := GameManager.seen("I06.PASS2") and GameManager.reflection_active and not GameManager.chapter_one_complete
+	var target := 1.0 if discovered or focus else 0.0
+	reveal = target if GameManager.still_mode else move_toward(reveal, target, delta * 2.4)
 
 func _draw() -> void:
 	draw_texture_rect(STREET, Rect2(0, 0, 1600, 720), false)
 	var moved := GameManager.seen("I06.PASS1") and not GameManager.chapter_one_complete
 	var lost := GameManager.seen("I06.PASS2") and not GameManager.chapter_one_complete
+	if lost and reveal > 0:
+		draw_texture_rect(PASSAGE, Rect2(0, 0, 1600, 720), false, Color(Color.WHITE, smoothstep(0.0, 1.0, reveal)))
 	if moved:
-		# Duplicate the original facade beyond the shelter and leave the old entrance dark.
-		draw_texture_rect_region(STREET, Rect2(0, 0, 242, 498), Rect2(1070, 0, 288, 580))
-		draw_texture_rect_region(STREET, Rect2(905, 0, 122 if not lost else 302, 494), Rect2(0, 0, 286, 580))
+		# The building moves one bay at a time. Keep the skyline and its wires
+		# intact, cropping at the parapet and never compressing the windows.
+		draw_texture_rect_region(STREET, Rect2(0, 0, 243, 498), Rect2(1101, 0, 284, 582))
+		var width := 296.0 if lost else 126.0
+		var pixels := width * STREET.get_width() / 1600.0
+		draw_texture_rect_region(STREET, Rect2(905, 52, width, 446), Rect2(279 - minf(pixels, 279), 61, minf(pixels, 279), 521))
 	_sign(944 if moved else 106, 439, "⌂   7", 66)
 	_sign(481, 339, GameManager.t("MAP.STORE"), 110)
-	_sign(768, 364, "1 min" if not GameManager.language else "1 dk", 90)
+	_sign(751, 364, "1 min" if not GameManager.language else "1 dk", 78)
 	_sign(1343, 338, "Somewhere", 160)
-	for x in [1311, 1360]:
-		draw_rect(Rect2(x - 4, 324, 9, 17), Color("#0b1722bd"))
 	_sign(1526, 363, GameManager.t("MAP.SCHOOL") + "  →", 128)
 	if not lost:
 		_sign(1093, 426, GameManager.t("MAP.PARK") + "  ↑", 98)
@@ -40,32 +56,18 @@ func _draw() -> void:
 		for i in 105:
 			var p := Vector2(664 + i % 35 * 5, 405 + floori(i / 35.0) * 15)
 			draw_line(p, p + Vector2(-2, 9), Color("#a1c9df88"))
-	if stranger.visible:
-		var hand := stranger.position + Vector2(21, -51)
-		draw_line(hand, hand + Vector2(11, 53), Color("#0a1019"), 4)
-		draw_arc(hand - Vector2(4, 2), 5, PI, TAU, 10, Color("#d19761"), 3)
-		draw_colored_polygon(PackedVector2Array([hand + Vector2(-5, 8), hand + Vector2(11, 46), hand + Vector2(9, 8)]), Color("#37415a"))
 	light(Vector2(772, 355), Vector2(148, 110), Color(1, 0.71, 0.35, 0.15))
-	_car()
 	if GameManager.reflection_unlocked and not GameManager.seen("I05.CAFE"):
 		_cafe()
 	if GameManager.seen("I05.CAFE") and not GameManager.seen("I06.CALL"):
 		light(Vector2(295, 411), Vector2(64, 97), Color("#98ffec", 0.30))
 		_sign(295, 314, ("→ " + GameManager.t("MAP.SCHOOL")) if rings >= 3 else GameManager.t("MAP.RING") + " " + str(rings), 121)
 	if lost:
-		_sign(1510, 567, "← " + GameManager.t("MAP.SCHOOL"), 146)
-		if GameManager.reflection_active or GameManager.seen("I06.STAIRS"):
-			_draw_traces()
-		if GameManager.seen("I06.STAIRS"):
-			for i in 8:
-				draw_rect(Rect2(1460 + i * 7, 498 - i * 10, 38, 8), Color("#577797"))
-				draw_rect(Rect2(1460 + i * 7, 498 - i * 10, 38, 2), Color("#ceeaff"))
+		_water_sign()
+		if reveal > 0:
+			light(Vector2(1521, 448), Vector2(86, 103), Color("#62c5fa", reveal * 0.19))
 			if GameManager.seen("I01.FOLLOW"):
-				for i in 6:
-					var pt := Vector2(1392 + 14 * i, 521 - 4 * i)
-					draw_circle(pt, 3, UI.AMBER)
-					for dy in [-3, 0, 3]:
-						draw_circle(pt + Vector2(4, dy), 1, UI.AMBER)
+				_pawprints()
 	if GameManager.chapter_one_complete:
 		_draw_event()
 
@@ -75,38 +77,46 @@ func _sign(x: int, y: int, value: String, width: int) -> void:
 
 func _cafe() -> void:
 	var right := GameManager.seen("I05.GLASS")
-	var x := 1396 if right else 1311
-	draw_arc(Vector2(x, 410), 14, 0, TAU, 40, Color("#95e4ff"), 2)
-	draw_arc(Vector2(x, 410), 21, 0, TAU, 40, Color("#6bc7f0"), 1)
-	light(Vector2(x, 410), Vector2(61, 61), Color("#39b7fc", 0.3))
+	var center := Vector2(1396 if right else 1322, 410)
 	if GameManager.reflection_active:
-		draw_rect(Rect2(1303, 405, 12, 22), Color("#c3effd"))
-		draw_rect(Rect2(1384, 411, 24, 15), Color("#ffeac2"))
-		if right:
-			for i in 8:
-				var u := fposmod(i * 0.125 + clock * 0.32, 1.0)
-				draw_circle(Vector2(1320 + 60 * u, 419 + 8 * sin(u * PI)), 2, Color("#a8efff"))
+		var cell := MEMORIES.get_size() * 0.5
+		var origin := Vector2(cell.x if right else 0.0, cell.y)
+		# The recollection is reflected behind four panes, with the original mullions between them.
+		for i in 4:
+			var pane := Rect2(1310 + 28 * i, 381, 25, 57)
+			var source := Rect2(origin + Vector2(12 + 203 * i, 12), Vector2(183, cell.y - 24))
+			draw_texture_rect_region(MEMORIES, pane, source, Color("#abd8f380"))
+	light(center, Vector2(53, 44), Color("#39b7fc", 0.26))
+	for i in 2:
+		var phase := fposmod((0.0 if GameManager.still_mode else clock * 0.44) + i * 0.5, 1.0)
+		draw_arc(center, 8 + 16 * phase, 0, TAU, 40, Color("#a3ecff", 0.87 - phase * 0.75), 1.3, true)
 
 func _car() -> void:
-	draw_set_transform(Vector2(568, 628), 0, Vector2(1, 0.23))
-	draw_circle(Vector2.ZERO, 112, Color("#010815bd"))
-	draw_set_transform(Vector2.ZERO)
+	car.draw_set_transform(Vector2(568, 642), 0, Vector2(1, 0.105))
+	car.draw_circle(Vector2.ZERO, 172, Color("#010815bd"))
+	car.draw_set_transform(Vector2.ZERO)
 	var source_x := 627 if GameManager.seen("I01.CAR") else 0
-	draw_texture_rect_region(CARS, Rect2(443, 520, 250, 116), Rect2(source_x, 145, 627, 290))
-	light(Vector2(688, 590), Vector2(122, 39), Color("#ffce89", 0.25))
+	car.draw_texture_rect_region(CARS, Rect2(375, 488, 386, 178), Rect2(source_x, 145, 627, 290))
+	car.draw_texture_rect(glow, Rect2(613, 557, 282, 82), false, Color("#ffce89", 0.25))
 
-func _draw_traces() -> void:
-	# A pair of luminous tracks leads from the park to the stairwell.
-	for i in 16:
-		var p := Vector2(1190 + i * 22, 573 + sin(i * 0.28) * 31 - i * 3.0 + (i % 2) * 9)
-		var strength := 0.4 + 0.5 * pow(maxf(0.0, cos(clock * 2.2 - i * 0.42)), 3)
-		light(p, Vector2(24, 14), Color(0.06, 0.62, 1.0, strength * 0.6))
-		draw_set_transform(p.round(), sin(i * 0.32 + PI * 0.5) * 0.4 - 0.2)
-		draw_rect(Rect2(-6, -2, 3, 4), Color(0.58, 0.87, 1, strength))
-		draw_rect(Rect2(-1, -2, 6, 4), Color(0.58, 0.87, 1, strength))
+func _water_sign() -> void:
+	# The lettering lies in the wet pavement, inverted and broken up by ripples.
+	var shimmer := 0.0 if GameManager.still_mode else sin(clock * 2.3)
+	draw_set_transform(Vector2(1503 + shimmer, 560), -0.03, Vector2(1, -0.54))
+	draw_string(letters, Vector2(-52, 4), "←  " + GameManager.t("MAP.SCHOOL"), HORIZONTAL_ALIGNMENT_CENTER, 104, 15, Color("#f8cf88ac"))
 	draw_set_transform(Vector2.ZERO)
-	light(Vector2(1528, 451), Vector2(75, 95), Color(0.16, 0.66, 1, 0.48))
-	glint(Vector2(1528, 454), Color("#a8efff"), 16)
+	light(Vector2(1503, 559), Vector2(73, 9), Color("#e1ad66", 0.12))
+
+func _pawprints() -> void:
+	var pad := PackedVector2Array([Vector2(-2, -1.9), Vector2(-0.4, -2.1), Vector2(1, -1), Vector2(1, 1), Vector2(-0.4, 2.1), Vector2(-2, 1.9), Vector2(-1.6, 0)])
+	for i in 6:
+		var step := Vector2(1376 + 16 * i, 529 - 4 * i + (i % 2) * 6)
+		var ink := Color("#061624", reveal * (0.48 + 0.06 * i))
+		draw_set_transform(step, -0.12 - i * 0.04, Vector2(1.1, 0.78))
+		draw_colored_polygon(pad, ink)
+		for toe in 4:
+			draw_circle(Vector2(2.7 - absf(toe - 1.5), (toe - 1.5) * 1.5), 0.67, ink, true, -1, true)
+	draw_set_transform(Vector2.ZERO)
 
 func _draw_event() -> void:
 	var fade := smoothstep(0.35, 1.25, clock)
