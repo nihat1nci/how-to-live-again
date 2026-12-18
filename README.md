@@ -1,4 +1,4 @@
-# HOW TO LIVE AGAIN
+# HOW TO LIVE AGAIN / Inna's Love story
 
 *A rain-soaked, top-down psychological narrative adventure about a missing memory and a city caught at 03:17.*
 
