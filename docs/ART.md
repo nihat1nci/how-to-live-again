@@ -8,13 +8,15 @@ The background illustrations and sprite sheets were generated for HOW TO LIVE AG
 | --- | --- | --- |
 | `assets/art/menu.png` | 1672 × 941 | Title background at 960 × 540 logical units |
 | `assets/art/room.png` | 1671 × 941 | Original apartment painting, retained for reference |
-| `assets/art/interior.png` | 1670 × 941 | Apartment with the clock, plates, note and calendar at 1280 × 720 world units |
+| `assets/art/interior.png` | 1670 × 941 | Source of the collectible photograph on the coffee table |
+| `assets/art/dresser.png` | 1670 × 942 | Apartment with a straight dresser, desk calendar and clear tabletop at 1280 × 720 world units. Also used for the 160 × 90 map. |
 | `assets/art/wake.png` | 1182 × 1330 | Two first-person views stacked vertically, from the ceiling to the bedside |
 | `assets/art/garden.png` | 1672 × 941 | Park with the cart, tea, bench, tap and swing at 960 × 540 |
 | `assets/art/passage.png` | 1870 × 841 | Alternate street with footprints and stairs revealed in blue focus |
 | `assets/art/tabby.png` | 1254 × 1254 | Six walking poses, two lowered poses and a bowl |
-| `assets/art/atlas.png` | 1536 × 1024 | Six minimaps in two columns, in the order of `GameManager.PLACES` |
-| `assets/art/street.png` | 1870 × 841 | Scrolling street at 1600 × 720 world units |
+| `assets/art/atlas.png` | 1536 × 1024 | Six panels in the order of `GameManager.PLACES`. The apartment bypasses the atlas. |
+| `assets/art/street.png` | 1870 × 841 | Original street illustration retained for reference |
+| `assets/art/market_open.png` | 1870 × 841 | Street with an open shop entrance at 1600 × 720 world units. Blue focus changes only the eastern passage. |
 | `assets/art/chapter_one.png` | 1672 × 941 | Hallway, shop, park and school in four regions |
 | `assets/art/memories.png` | 1672 × 941 | Swing, shoelaces, café and napkin in four regions |
 | `assets/art/people_and_car.png` | 1254 × 1254 | Two car states, Mara and a grey cat with transparent backgrounds |

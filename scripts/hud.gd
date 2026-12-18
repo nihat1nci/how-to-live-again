@@ -41,6 +41,8 @@ var journal := preload("res://scripts/journal.gd").new()
 var skippable := false
 var skipped := false
 var hint := Label.new()
+var tip_key := ""
+var tip_seconds := 0.0
 var memory_image := TextureRect.new()
 
 func memory_frame(index: int) -> void:
@@ -83,14 +85,21 @@ func _ready() -> void:
 	journal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	journal.hide()
 	add_child(journal)
-	hint.position = Vector2(0, 463)
-	hint.size = Vector2(960, 25)
+	hint.name = "PlayGuide"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_override("font", UI.font(["Segoe UI", "DejaVu Sans"], 0, 500))
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", UI.PAPER)
-	hint.add_theme_constant_override("outline_size", 5)
-	hint.add_theme_color_override("font_outline_color", UI.INK)
+	var tip_box := UI.panel(Color("#0b1c2adb"), UI.AMBER)
+	tip_box.content_margin_left = 13
+	tip_box.content_margin_right = 13
+	tip_box.content_margin_top = 7
+	tip_box.content_margin_bottom = 7
+	tip_box.set_corner_radius_all(5)
+	hint.add_theme_stylebox_override("normal", tip_box)
+	hint.hide()
 	add_child(hint)
 	$PausePanel/AudioButton.pressed.connect(_open_audio)
 	$PausePanel/LoadButton.pressed.connect(func(): preload("res://scripts/save_slots.gd").open(self, $PausePanel/LoadButton))
@@ -122,6 +131,8 @@ func _translate(refresh := true) -> void:
 	notes_button.text = ("Günlük" if GameManager.language else "Journal") + "  [Tab]"
 	notes_button.tooltip_text = GameManager.t("HUD.JOURNAL")
 	continue_label.text = GameManager.t("HUD.SKIP" if skippable else "HUD.NEXT")
+	if not tip_key.is_empty():
+		show_tip(tip_key, tip_seconds)
 	if refresh and dialogue_active:
 		_refresh_conversation()
 		_layout()
@@ -139,7 +150,7 @@ func _refresh_conversation() -> void:
 		choice_one.text = GameManager.t(choice_keys[1])
 		choice_two.text = GameManager.t(choice_keys[2])
 	elif phone_active and not phone_key.is_empty():
-		phone_title.text = "03:17    /    " + GameManager.t("HUD.PHONE").to_upper()
+		phone_title.text = "03:17  ·  " + GameManager.t("HUD.PHONE")
 		phone_message.text = GameManager.t(phone_key)
 		typewriter_progress = phone_message.text.length()
 		phone_message.visible_characters = -1
@@ -176,12 +187,12 @@ func _apply_theme() -> void:
 	$ReflectionOverlay/ModeLabel.add_theme_color_override("font_color", blue)
 	$ReflectionOverlay/ModeLabel.add_theme_stylebox_override("normal", UI.panel(UI.INK, blue))
 	var phone_box := UI.panel(Color("#0b1a29fa"), Color("#528298"))
-	phone_box.set_corner_radius_all(15)
-	phone_box.set_border_width_all(2)
+	phone_box.set_corner_radius_all(9)
+	phone_box.set_border_width_all(1)
 	phone_panel.add_theme_stylebox_override("panel", phone_box)
 	phone_title.add_theme_color_override("font_color", blue)
 	phone_message.add_theme_font_override("font", prose)
-	phone_message.add_theme_font_size_override("font_size", 15)
+	phone_message.add_theme_font_size_override("font_size", 14)
 	objective_label.add_theme_font_override("font", prose)
 	objective_label.add_theme_font_size_override("font_size", 13)
 	$ObjectivePanel/ObjectiveTitle.add_theme_font_size_override("font_size", 9)
@@ -196,6 +207,27 @@ func _apply_theme() -> void:
 			if child is Button:
 				UI.button(child)
 				child.add_theme_font_override("font", prose)
+
+	choice_label.add_theme_font_size_override("font_size", 16)
+	choice_one.add_theme_font_size_override("font_size", 13)
+	choice_two.add_theme_font_size_override("font_size", 13)
+	$ChoicePanel/ChoiceHint.add_theme_font_size_override("font_size", 9)
+
+func show_tip(key: String, seconds := 5.5) -> void:
+	tip_key = key
+	tip_seconds = seconds
+	hint.text = GameManager.t(key)
+	_place_tip(get_viewport().get_visible_rect().size)
+
+func clear_tip() -> void:
+	tip_key = ""
+	tip_seconds = 0
+	hint.hide()
+
+func _place_tip(viewport: Vector2) -> void:
+	var text_size := _measure(hint, 160, minf(viewport.x - 74, 465))
+	hint.size = text_size + Vector2(26, 16)
+	hint.position = Vector2(roundf((viewport.x - hint.size.x) * 0.5), viewport.y - hint.size.y - 56)
 
 func _measure(label: Label, min_width: float, max_width: float) -> Vector2:
 	var font := label.get_theme_font("font")
@@ -233,11 +265,53 @@ func _layout() -> void:
 	minimap.position = Vector2(15 if home else viewport.x - minimap.size.x - 15, 13)
 	notes_button.position = minimap.position + Vector2(minimap.size.x - notes_button.size.x - 1, 1)
 	$ReflectionOverlay/ModeLabel.position.y = notes_button.position.y + notes_button.size.y + 4
+	if not tip_key.is_empty():
+		_place_tip(viewport)
+	if phone_active:
+		_layout_phone(viewport)
+	if choice_active:
+		_layout_choices(viewport)
+
+func _layout_phone(viewport: Vector2) -> void:
+	var message := _measure(phone_message, 202, minf(259, viewport.x * 0.3))
+	phone_panel.size = message + Vector2(32, 74)
+	phone_panel.pivot_offset = phone_panel.size * 0.5
+	phone_panel.position = viewport - phone_panel.size - Vector2(20, 22)
+	phone_title.position = Vector2(16, 9)
+	phone_title.size = Vector2(message.x, 16)
+	$PhonePanel/Separator.position = Vector2(16, 31)
+	$PhonePanel/Separator.size = Vector2(message.x, 1)
+	phone_message.size = message
+	phone_message.position = Vector2(16, 40)
+	phone_continue.position = Vector2(16, phone_panel.size.y - 23)
+	phone_continue.size = Vector2(message.x, 16)
+
+func _layout_choices(viewport: Vector2) -> void:
+	var content := _measure(choice_label, 354, minf(422, viewport.x * 0.46))
+	var column := ceilf((content.x - 10.0) / 2.0)
+	column = maxf(column, maxf(choice_one.get_minimum_size().x, choice_two.get_minimum_size().x))
+	var inner := column * 2.0 + 10
+	choice_panel.size = Vector2(inner + 28, content.y + 71)
+	choice_panel.position = Vector2(roundf((viewport.x - choice_panel.size.x) * 0.5), viewport.y - choice_panel.size.y - 18)
+	choice_label.size = Vector2(inner, content.y)
+	choice_label.position = Vector2(14, 7)
+	$ChoicePanel/ChoiceHint.position = Vector2(14, content.y + 8)
+	$ChoicePanel/ChoiceHint.size = Vector2(inner, 14)
+	choice_one.size = Vector2(column, 32)
+	choice_two.size = choice_one.size
+	choice_one.position = Vector2(14, content.y + 27)
+	choice_two.position = choice_one.position + Vector2(column + 10, 0)
 
 func _process(delta: float) -> void:
-	hint.visible = not GameManager.dialogue_active and not GameManager.paused
-	notes_button.visible = hint.visible
-	minimap.visible = hint.visible and GameManager.minimap_enabled
+	var free_roam := not GameManager.dialogue_active and not GameManager.paused
+	if free_roam and tip_seconds > 0:
+		tip_seconds -= delta
+		hint.modulate.a = 1.0 if GameManager.still_mode else clampf(tip_seconds * 2, 0, 1)
+		if tip_seconds <= 0:
+			clear_tip()
+	hint.visible = free_roam and tip_seconds > 0
+	notes_button.visible = free_roam
+	minimap.visible = free_roam and GameManager.minimap_enabled
 	$ReflectionOverlay/ModeLabel.visible = not GameManager.minimap_enabled
 	notes_button.modulate = Color.WHITE if GameManager.minimap_enabled else Color("#ffe4ba")
 	if not dialogue_active or GameManager.paused or choice_active:
@@ -274,6 +348,7 @@ func _close_notes() -> void:
 func show_notes() -> void:
 	if GameManager.paused or GameManager.dialogue_active:
 		return
+	clear_tip()
 	GameManager.dialogue_active = true
 	journal.open()
 
@@ -283,6 +358,8 @@ func _input(event: InputEvent) -> void:
 	if journal.visible:
 		if event.is_action_pressed("journal") or event.is_action_pressed("back") or event.is_action_pressed("pause"):
 			_close_notes()
+		elif event.is_action_pressed("interact") and journal.guide.has_focus():
+			journal.guide.pressed.emit()
 		elif event.is_action_pressed("ui_left") or event.is_action_pressed("move_left"):
 			journal.step(-1)
 		elif event.is_action_pressed("ui_right") or event.is_action_pressed("move_right") or event.is_action_pressed("interact"):
@@ -404,11 +481,12 @@ func show_phone_message(sender: String, message: String) -> void:
 	phone_active = true
 	GameManager.dialogue_active = true
 	dialogue_panel.visible = false
-	phone_title.text = "03:17    /    " + sender.to_upper()
+	phone_title.text = "03:17  ·  " + sender
 	phone_message.text = message
 	phone_message.visible_characters = -1 if GameManager.still_mode else 0
 	phone_continue.visible = false
 	typewriter_progress = float(message.length()) if GameManager.still_mode else 0.0
+	_layout_phone(get_viewport().get_visible_rect().size)
 	phone_panel.visible = true
 	phone_panel.scale = Vector2(0.97, 0.97)
 	var entrance := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -448,6 +526,7 @@ func show_choices(question: String, choices: Array) -> void:
 	choice_label.text = question
 	choice_one.text = choices[0]
 	choice_two.text = choices[1]
+	_layout_choices(get_viewport().get_visible_rect().size)
 	choice_panel.visible = true
 	choice_one.grab_focus()
 

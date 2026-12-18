@@ -1,6 +1,7 @@
 extends Control
 
 const UI := preload("res://scripts/night_ui.gd")
+const APARTMENT := preload("res://assets/art/dresser.png")
 const ATLAS := preload("res://assets/art/atlas.png")
 const EXITS := ["ApartmentDoor", "Downstairs", "HallDoor", "ConvenienceStore", "ParkGate", "UnderpassEcho", "ParkExit", "SchoolExit", "ShopExit"]
 # Each atlas panel covers the traversable area plus some scenery above it.
@@ -9,7 +10,7 @@ const BOUNDS := {
 	"street": Rect2(0, 266, 1600, 454), "market": Rect2(0, 218, 960, 308),
 	"park": Rect2(0, 159, 960, 376), "school": Rect2(0, 140, 960, 400),
 }
-const INSET := Rect2(4, 22, 159, 68)
+var inset := Rect2(4, 22, 159, 68)
 var player: CharacterBody2D
 var frame := UI.panel(Color("#0b1926dc"), Color("#98b7c076"))
 var markers: Array[Interactable] = []
@@ -22,7 +23,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	place = GameManager.state.checkpoint_id
 	player = get_parent().get_parent().get_node_or_null("Player") as CharacterBody2D
-	size = Vector2(167, 94)
+	if place == "room":
+		# Project the game room and its markers through the exact same 16:9 rectangle.
+		inset = Rect2(4, 22, 160, 90)
+	size = inset.end + Vector2(4, 4)
 	frame.set_corner_radius_all(7)
 	frame.set_border_width_all(1)
 	frame.shadow_size = 4
@@ -64,7 +68,7 @@ func _target() -> String:
 func _project(point: Vector2) -> Vector2:
 	var area: Rect2 = BOUNDS[place]
 	var uv := ((point - area.position) / area.size).clamp(Vector2(0.04, 0.10), Vector2(0.96, 0.91))
-	return INSET.position + uv * INSET.size
+	return inset.position + uv * inset.size
 
 func _process(_delta: float) -> void:
 	if visible and is_instance_valid(player):
@@ -79,13 +83,23 @@ func _draw() -> void:
 	draw_style_box(frame, Rect2(Vector2.ZERO, size))
 	draw_string(ink, Vector2(10, 15), GameManager.t("HUD.BLUE" if blue else "LOC." + place), HORIZONTAL_ALIGNMENT_LEFT, 85, 10, tint)
 	draw_line(Vector2(90, 6), Vector2(90, 16), Color("#7994a178"), 1)
-	draw_texture_rect_region(ATLAS, INSET, region, Color("#b7dcff") if blue else Color.WHITE)
-	draw_rect(INSET, Color("#07111e28"))
+	if place == "room":
+		draw_texture_rect(APARTMENT, inset, false, Color(1.18, 1.20, 1.24))
+	else:
+		draw_texture_rect_region(ATLAS, inset, region, Color("#b7dcff") if blue else Color.WHITE)
+	draw_rect(inset, Color("#07111e28"))
 	var target := _target()
 	var dest := Vector2.INF
 	for item in markers:
 		if not item.enabled: continue
-		var p := _project(item.position)
+		var anchor := item.position
+		if place == "room":
+			match str(item.name):
+				"Phone": anchor = Vector2(743, 569)
+				"ApartmentDoor": anchor = Vector2(1225, 389)
+				"Notebook": anchor = Vector2(633, 380)
+				"LockedDrawer": anchor = Vector2(296, 175)
+		var p := _project(anchor)
 		if str(item.name) == target:
 			dest = p
 		elif str(item.name) in EXITS:

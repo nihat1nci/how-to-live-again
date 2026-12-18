@@ -27,7 +27,7 @@ func _check_layout(hud: CanvasLayer) -> void:
 			if not (key.begins_with("P0") or key.begins_with("I0")):
 				continue
 			var line := GameManager.t(key)
-			if line.contains(": “") or line.begins_with("["):
+			if line.contains(": “") or line.begins_with("[") or line.begins_with("“") or key in ["P02.BACK", "I04.CALL", "I04.VOICE", "I06.PASS2", "I06.DONE"]:
 				hud.dialogue_label.text = line
 				hud._layout()
 				var bounds: Rect2 = hud.dialogue_label.get_rect()
@@ -108,6 +108,15 @@ func _run() -> void:
 	var room := get_tree().current_scene
 	_expect(room.player.position.is_equal_approx(Vector2(285, 443)), "manual load restores exact position")
 	_expect(room.hud.minimap.visible and room.hud.minimap.markers.size() >= 10, "room map follows interactables")
+	var map: Control = room.hud.minimap
+	_expect(map.inset.size == Vector2(160, 90) and map._project(Vector2(640, 360)) == map.inset.get_center(), "apartment art and markers share a 16:9 projection")
+	_expect(map._project(Vector2(400, 240)) == map.inset.position + Vector2(50, 30), "interior coordinates use the same scale on both axes")
+	_expect(room.hud.tip_key.is_empty(), "loading a save does not replay onboarding")
+	room.hud.show_tip("HUD.HELP", 0.25)
+	await _settle()
+	_expect(room.hud.hint.visible, "movement guide appears during free roam")
+	room.hud._process(0.4)
+	_expect(not room.hud.hint.visible and room.hud.tip_key.is_empty(), "movement guide expires")
 	_check_layout(room.hud)
 	GameManager.record("P01.CALENDAR")
 	GameManager.record("P02.NOTE")
@@ -116,6 +125,12 @@ func _run() -> void:
 	await _settle()
 	var journal: Control = room.hud.journal
 	_expect(journal.visible and journal.page == 2 and not room.hud.minimap.visible, "journal opens on last note")
+	_click(journal.guide)
+	await _settle()
+	_expect(journal.reading_guide and journal.note.text.contains("WASD") and not journal.note.text.contains("Q / X"), "guide is available before focus without spoilers")
+	_expect(journal.note.get_line_count() == journal.note.get_visible_line_count(), "all controls fit the journal")
+	_click(journal.guide)
+	_expect(not journal.reading_guide and journal.page == 2 and journal.note.text == GameManager.t(journal.entries[2]), "return from guide preserves the selected page")
 	_click(journal.index_list.get_child(0))
 	_expect(journal.page == 0, "click first entry")
 	_click(journal.next)
@@ -166,11 +181,16 @@ func _run() -> void:
 	room.hud.advance_dialogue()
 	room.hud.advance_dialogue()
 	room.hud.show_story_phone("P03.PHONE")
+	_expect(room.hud.phone_panel.size.x <= 292 and room.hud.phone_panel.size.y < 180, "compact English message")
 	GameManager.set_preferences(1, true)
+	_expect(room.hud.phone_title.text.ends_with(GameManager.t("HUD.PHONE")) and room.hud.phone_panel.size.y < 180, "compact localized message and sender")
 	_expect(room.hud.phone_message.text == GameManager.t("P03.PHONE"), "phone follows language")
 	room.hud._advance_phone_message()
 	room.hud.ask("I02.ASK", "I02.WHERE", "I02.BUS", func(_answer): pass)
+	var panel: Panel = room.hud.choice_panel
+	_expect(panel.position.y > 395 and panel.get_rect().end.y <= 530 and panel.size.x < 500, "Turkish choice stays near lower edge")
 	GameManager.set_preferences(0, false)
+	_expect(panel.position.y > 395 and panel.get_rect().end.y <= 530 and panel.size.x < 500, "English choice stays near lower edge")
 	_expect(room.hud.choice_one.text == GameManager.t("I02.WHERE") and room.hud.choice_two.text == GameManager.t("I02.BUS"), "choices follow language")
 	room.hud._on_choice_one_pressed()
 	_expect(SaveSystem.save_manual(3, Vector2(580, 396)) and SaveSystem.load_game(3), "test blocked position")

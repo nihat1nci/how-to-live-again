@@ -1,7 +1,8 @@
 extends "res://scripts/atmosphere.gd"
 
 const ELIAS := preload("res://assets/art/elias.png")
-const ROOM := preload("res://assets/art/interior.png")
+const ROOM := preload("res://assets/art/dresser.png")
+const PHOTO := preload("res://assets/art/interior.png")
 const UI := preload("res://scripts/night_ui.gd")
 const WINDOW := Rect2(677, 20, 197, 102)
 var door_unlocked := false
@@ -30,12 +31,14 @@ func _draw() -> void:
 		glint(Vector2(639, 365), Color("#f2c99b"))
 	elif highlighted_object == "drawer":
 		glint(Vector2(294, 174), Color("#f2c99b"))
-	if GameManager.has_item("photo"):
-		# Reuse the same tabletop grain from beside the book after picking up the photo.
-		draw_texture_rect_region(ROOM, Rect2(510, 365, 43, 35), Rect2(724, 481, 56, 46))
-	elif GameManager.has_item("ticket"):
-		light(Vector2(530, 381), Vector2(65, 53), Color("#8dcfff", 0.31))
-		glint(Vector2(543, 370), Color("#fff5c7"), 10)
+	if not GameManager.has_item("photo"):
+		# Use only the collectible's footprint. The bare tabletop is painted underneath.
+		var source := Rect2(669, 476, 51, 49)
+		var ratio := Vector2(1280, 720) / PHOTO.get_size()
+		draw_texture_rect_region(PHOTO, Rect2(source.position * ratio, source.size * ratio), source)
+		if GameManager.has_item("ticket"):
+			light(Vector2(530, 381), Vector2(65, 53), Color("#8dcfff", 0.31))
+			glint(Vector2(543, 370), Color("#fff5c7"), 10)
 	if door_unlocked:
 		draw_line(Vector2(1214, 303), Vector2(1214, 491), Color("#f9be79", 0.63), 2)
 		light(Vector2(1212, 391), Vector2(34, 105), Color("#f5ae62", 0.35))

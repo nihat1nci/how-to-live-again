@@ -127,7 +127,7 @@ func _go(next: String) -> void:
 
 func _refresh() -> void:
 	GameManager.refresh_objective()
-	hud.hint.text = ""
+	hud.clear_tip()
 	match place:
 		"street":
 			var moved := GameManager.seen("I06.PASS1") and not GameManager.chapter_one_complete
@@ -138,7 +138,7 @@ func _refresh() -> void:
 			$UnderpassEcho.prompt_text = "ACT.STAIRS" if GameManager.seen("I06.STAIRS") else ("ACT.WATER" if lost else "ACT.CROSS")
 			$Napkin.enabled = GameManager.reflection_unlocked
 			if GameManager.reflection_unlocked and not GameManager.seen("I06.STAIRS"):
-				hud.hint.text = GameManager.t("I04.HINT")
+				hud.show_tip("I04.HINT")
 			world_painter.stranger.visible = not GameManager.seen("I02.WARN")
 			rain.reverse = lost
 		"market":
@@ -156,7 +156,7 @@ func _refresh() -> void:
 			$Beds.enabled = met
 			$Beds.prompt_text = "ACT.WET_BEDS" if GameManager.seen("I03.WATER") else ("ACT.WATER_BEDS" if GameManager.has_item("coupling") else "ACT.BEDS")
 			if GameManager.reflection_unlocked:
-				hud.hint.text = GameManager.t("HUD.STREET") + "   ←"
+				hud.show_tip("I04.HINT")
 
 func _process(delta: float) -> void:
 	if place == "market":
@@ -192,7 +192,7 @@ func _process(delta: float) -> void:
 			world_painter.rings = rings
 			if rings == 3:
 				GameManager.record("I06.ARROW")
-				hud.hint.text = GameManager.t("I06.WAIT")
+				hud.show_tip("I06.WAIT")
 
 func _hall() -> void:
 	_zone("Radio", 197, 115, "ACT.RADIO", hud.say.bind(["I01.RADIO", "I01.ADDRESS"]))
@@ -219,7 +219,7 @@ func _market() -> void:
 func _checkout() -> void:
 	if GameManager.has_item("number") and GameManager.record("I01.CALL"):
 		Sound.play("ring")
-		hud.say(["I01.TILL", "I01.CALL", "I01.BREATH"])
+		hud.say(["I01.TILL", "I01.DIAL", "I01.CALL", "I01.BREATH"])
 		_refresh()
 	else:
 		hud.say(["I01.TILL"])
@@ -232,7 +232,7 @@ func _cat() -> void:
 	elif GameManager.seen("I01.FOOD"):
 		hud.say(["I01.FOOD"])
 	else:
-		hud.ask("I01.CAT", "I01.FEED", "I01.WAIT", _offer_food)
+		hud.ask("I01.RECOGNIZE" if GameManager.has_item("number") else "I01.CAT", "I01.FEED", "I01.WAIT", _offer_food)
 
 func _offer_food(answer: int) -> void:
 	if answer == 0:
@@ -272,22 +272,25 @@ func _car() -> void:
 
 func _gate() -> void:
 	if not GameManager.seen("I02.WARN"):
-		_stranger()
+		_stranger(true)
 	elif not GameManager.seen("I06.PASS2") or GameManager.chapter_one_complete:
 		_go("park")
 
-func _stranger() -> void:
+func _stranger(at_gate := false) -> void:
 	if GameManager.seen("I02.WARN"):
-		hud.say(["I01.COME", "I02.MARKS" if GameManager.state.choices.get("I02.WARN") == "bus" else "I01.COUNT"])
+		hud.say(["I01.COME", "I02.AFTER" if GameManager.state.choices.get("I02.WARN") == "bus" else "I01.COUNT"])
 		return
-	hud.say(["I01.COME", "I01.COUNT", "I02.EARLY", "I02.ME", "I02.KNOW"], _ask_stranger)
+	var lines := ["I02.GREET", "I02.EARLY", "I02.ME", "I02.KNOW"]
+	if not at_gate:
+		lines = ["I01.COME", "I01.COUNT"] + lines
+	hud.say(lines, _ask_stranger)
 
 func _ask_stranger() -> void:
 	hud.ask("I02.ASK", "I02.WHERE", "I02.BUS", _answer)
 
 func _answer(answer: int) -> void:
-	var lines := ["I02.PARK"] if answer == 0 else ["I02.COUNT", "I02.MARKS", "I02.STOP"]
-	lines.append_array(["I02.SLOW", "I02.NAME", "I02.STRANGER", "I02.WARN", "I02.TAP"])
+	var lines := ["I02.PARK"] if answer == 0 else ["I02.COUNT", "I02.MARKS", "I02.STOP", "I02.WAY", "I02.SLOW"]
+	lines.append_array(["I02.NAME", "I02.STRANGER", "I02.MY_NAME", "I02.PAUSE", "I02.WARN", "I02.TAP"])
 	hud.say(lines, _warned.bind("park" if answer == 0 else "bus"))
 
 func _warned(branch: String) -> void:
@@ -311,7 +314,7 @@ func _park() -> void:
 
 func _mara() -> void:
 	if not GameManager.seen("I03.MARA"):
-		hud.say(["I03.PLANK", "I03.ALONE", "I03.HERE", "I03.BOX", "I03.NAME", "I03.UNKNOWN", "I03.LATER"], _met_mara)
+		hud.say(["I03.PLANK", "I03.FIX", "I03.JOKE", "I03.ALONE", "I03.HERE", "I03.BOX", "I03.NAME", "I03.UNKNOWN", "I03.REASSURE", "I03.BELIEVE", "I03.LATER"], _met_mara)
 	elif GameManager.reflection_unlocked and GameManager.record("I04.NAME"):
 		hud.say(["I04.RETURN", "I03.MARA.NAME_RETURN"])
 	elif GameManager.pending_park_task() == "I03.BOARD_TASK":
@@ -328,7 +331,7 @@ func _met_mara() -> void:
 	hud.say(["I03.CHAIN"], _offer_board)
 
 func _offer_board() -> void:
-	hud.ask("I03.PLANK", "I03.HELP", "I03.DEFER", _board_choice)
+	hud.ask("I03.OFFER", "I03.HELP", "I03.DEFER", _board_choice)
 
 func _board_choice(answer: int) -> void:
 	if answer == 0:
@@ -364,7 +367,7 @@ func _water() -> void:
 		hud.say(["I03.WATER_HINT"])
 	elif GameManager.record("I03.WATER"):
 		Sound.play("latch")
-		hud.say(["I03.WATER", "I03.TOMORROW"])
+		hud.say(["I03.WATER", "I03.GROW", "I03.TOMORROW"])
 		_refresh()
 	else:
 		hud.say(["I03.TOMORROW"])
@@ -373,8 +376,10 @@ func _tea() -> void:
 	if not GameManager.seen("I03.MARA"):
 		_mara()
 		return
-	GameManager.record("I03.TEA")
-	hud.say(["I03.TEA", "I03.SIP"])
+	if GameManager.record("I03.TEA"):
+		hud.say(["I03.TOOLBOX", "I03.TEA", "I03.SIP"])
+	else:
+		hud.say(["I03.MORE"])
 	_refresh()
 
 func _swing() -> void:
@@ -432,12 +437,12 @@ func _glass(right: bool) -> void:
 			return
 		GameManager.record("I05.GLASS")
 		hud.memory_frame(2)
-		hud.say(["I05.GLASS", "I05.DREAM", "I05.DAY", "I05.BUSY"], hud.memory_frame.bind(-1))
+		hud.say(["I05.GLASS", "I05.DREAM", "I05.DAY", "I05.SOMEDAY", "I05.WORK", "I05.BUSY"], hud.memory_frame.bind(-1))
 	elif not right:
 		hud.say(["I05.NEXT"])
 	else:
 		hud.memory_frame(3)
-		hud.say(["I05.NAPKIN", "I05.COUNTER", "I05.READ", "I05.BIRD", "I05.RING"], _cafe_done)
+		hud.say(["I05.NAPKIN", "I05.COUNTER", "I05.READ", "I05.BIRD", "I05.REFLECTION", "I05.RING"], _cafe_done)
 
 func _cafe_done() -> void:
 	hud.memory_frame(-1)
@@ -448,7 +453,7 @@ func _payphone() -> void:
 	if not GameManager.seen("I05.CAFE") or GameManager.seen("I06.CALL"):
 		hud.say(["I06.DEAD"])
 		return
-	var lines := ["I06.VOICE", "I06.WHO", "I06.PLEASE", "I06.SELF"]
+	var lines := ["I06.THROAT", "I06.VOICE", "I06.WHO", "I06.PLEASE", "I06.WHY", "I06.LAST", "I06.SELF"]
 	world_painter.rings = 0
 	if rings >= 3:
 		lines.push_front("I06.WAIT")

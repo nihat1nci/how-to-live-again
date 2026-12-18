@@ -9,6 +9,7 @@ var hud: CanvasLayer
 @onready var black_overlay: ColorRect = $Transition/BlackOverlay
 var room_painter: Node2D
 var room_camera: Camera2D
+const OPENING := ["P01.KNOCK", "P01.CEIL", "P01.STATIC", "P01.VOICE", "P01.RECOGNIZE", "P01.WHO", "P01.SHOES"]
 var opening: TextureRect
 var opening_fade: Tween
 const AWAKENING := preload("res://assets/art/wake.png")
@@ -50,7 +51,7 @@ func _setup_room() -> void:
 	_block("Bed", Rect2(30, 167, 223, 163))
 	_block("BedsideTable", Rect2(252, 168, 76, 53))
 	_block("Plant", Rect2(25, 327, 44, 94))
-	_block("Dresser", Rect2(25, 468, 107, 223))
+	_block("Dresser", Rect2(23, 490, 139, 201))
 	_block("Table", Rect2(491, 342, 187, 89))
 	_block("Sofa", Rect2(768, 503, 242, 139))
 	_block("PhoneStand", Rect2(694, 554, 75, 79))
@@ -69,8 +70,8 @@ func _setup_room() -> void:
 	_create_interactable("Refrigerator", Vector2(1172, 208), Vector2(98, 138), "ACT.FRIDGE", _say.bind(["P02.FRIDGE"]))
 	_create_interactable("LockedDrawer", Vector2(296, 193), Vector2(99, 122), "ACT.DRAWER", _drawer)
 	_create_interactable("ApartmentDoor", Vector2(1207, 390), Vector2(131, 155), "ACT.DOOR", _try_door)
-	_create_interactable("Ceiling", Vector2(158, 299), Vector2(172, 145), "ACT.CEILING", _say.bind(["P01.CEIL", "P01.SHOES"]))
-	_create_interactable("Calendar", Vector2(133, 518), Vector2(95, 115), "ACT.CALENDAR", _calendar)
+	_create_interactable("Ceiling", Vector2(158, 299), Vector2(172, 145), "ACT.CEILING", _say.bind(["P01.CEIL"]))
+	_create_interactable("Calendar", Vector2(137, 500), Vector2(97, 121), "ACT.CALENDAR", _calendar)
 	_create_interactable("Cup", Vector2(582, 386), Vector2(31, 155), "ACT.CUP", _say.bind(["P01.CUP"]))
 	_create_interactable("Plates", Vector2(1028, 213), Vector2(103, 141), "ACT.PLATES", _say.bind(["P02.PLATES"]))
 	_create_interactable("Note", Vector2(1108, 210), Vector2(56, 140), "ACT.NOTE", _note)
@@ -105,15 +106,17 @@ func _start_opening_sequence() -> void:
 	opening.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.line_shown.connect(_opening_line)
 	Sound.play("knock")
-	hud.say(["P01.KNOCK", "P01.CEIL", "P01.VOICE", "P01.WHO", "P01.SHOES"], _awaken, true)
+	hud.say(OPENING, _awaken, true)
 
 func _opening_line(remaining: int) -> void:
-	if remaining != 4 and remaining != 0:
+	if remaining == OPENING.size() - 3:
+		Sound.play("static", 0.35)
+	if remaining != OPENING.size() - 1 and remaining != 0:
 		return
 	var view := AtlasTexture.new()
 	view.atlas = AWAKENING
 	var half := AWAKENING.get_height() / 2.0
-	view.region = Rect2(2, (0.0 if remaining == 4 else half) + 2, AWAKENING.get_width() - 4, half - 4)
+	view.region = Rect2(2, (0.0 if remaining > 0 else half) + 2, AWAKENING.get_width() - 4, half - 4)
 	opening.texture = view
 	if GameManager.still_mode:
 		return
@@ -121,7 +124,7 @@ func _opening_line(remaining: int) -> void:
 		opening_fade.kill()
 	opening.modulate = Color("#131729")
 	opening_fade = create_tween()
-	opening_fade.tween_property(opening, "modulate", Color.WHITE, 0.66 if remaining == 4 else 0.32).set_trans(Tween.TRANS_SINE)
+	opening_fade.tween_property(opening, "modulate", Color.WHITE, 0.66 if remaining > 0 else 0.32).set_trans(Tween.TRANS_SINE)
 
 func _awaken() -> void:
 	hud.line_shown.disconnect(_opening_line)
@@ -139,6 +142,7 @@ func _awaken() -> void:
 		rise.tween_property(room_camera, "position", Vector2(640, 360), 1.16)
 		rise.chain().tween_callback(opening.queue_free)
 	GameManager.record("P01.WAKE")
+	hud.show_tip("HUD.HELP" if Input.get_connected_joypads().is_empty() else "HUD.PAD", 10.0)
 	player.can_move = true
 	_refresh()
 
@@ -154,14 +158,13 @@ func _refresh() -> void:
 		target = ""
 		room_painter.unlock_door()
 	room_painter.set_objective_highlight(target)
-	hud.hint.text = GameManager.t("HUD.HELP" if Input.get_connected_joypads().is_empty() else "HUD.PAD") if not GameManager.has_item("small_key") else ""
 
 func _say(keys: Array) -> void:
 	hud.say(keys)
 
 func _calendar() -> void:
 	GameManager.record("P01.CALENDAR")
-	_say(["P01.CAL", "P01.FRIDAY"])
+	_say(["P01.CAL", "P01.REMINDERS", "P01.FRIDAY"])
 
 func _note() -> void:
 	GameManager.record("P02.NOTE")
@@ -177,7 +180,7 @@ func _inspect_television() -> void:
 		_say(["P02.STATIC"])
 		return
 	room_painter.tv_start = room_painter.clock
-	_say(["P02.DARK", "P02.TV", "P02.HANDS"])
+	_say(["P02.DARK", "P02.TV", "P02.WHO", "P02.HANDS"])
 	get_tree().create_timer(1.2, false).timeout.connect(_static)
 
 func _static() -> void:
@@ -199,7 +202,7 @@ func _mirror() -> void:
 
 func _book() -> void:
 	if GameManager.record("P03.BOOK"):
-		_say(["P03.BOOK", "P03.BILLS", "P03.TOMORROW", "P03.KEY"])
+		_say(["P03.BOOK", "P03.GRASS", "P03.BILLS", "P03.INK", "P03.TOMORROW", "P03.KEY"])
 		_refresh()
 	else:
 		_say(["P03.TOMORROW"])
@@ -300,5 +303,6 @@ func _create_interactable(interaction_name: String, position: Vector2, size: Vec
 func _on_interaction_triggered(callback: Callable) -> void:
 	if not player.can_move:
 		return
+	hud.clear_tip()
 	player.play_interaction_animation()
 	callback.call()

@@ -2,6 +2,10 @@
 
 ## 18 Aralık 2026 · Oynanış düzeltmeleri
 
+- Prolog ve Bölüm I’in Türkçe ve İngilizce metinleri yeniden düzenlendi. Açılışta karakter kendi sesini televizyondan duyuyor. Defterde çizimlerden faturalara geçiş, durak ve park kapısındaki karşılaşmalar, Mara’nın adını sorması ve salıncak anısı birbirine bağlandı.
+- Başlangıç rehberi yataktan kalkınca en fazla 10 saniye görünüyor. İlk etkileşimde veya günlük açıldığında kapanıyor. Günlükteki Rehber düğmesi aynı sayfaya geri dönüyor. Mavi odak tuşu salıncaktan sonra rehbere ekleniyor.
+- Daire haritası oda çizimini 1/8 ölçekte kullanıyor. Şifonyer ve takvim yeniden çizildi. Marketin açık girişi mavi odakta da korunuyor. Sokak yazıları çevredeki tabelalara yerleştirildi. Telefon ve seçimler ekranın altına alındı.
+
 - Yeni oyunda önce yatağın üzerinden tavan çatlağı, ardından yatak kenarından botlar görülüyor. Kamera yatağın yanından yükselip oda görünümüne geçiyor. R geçişi atlıyor. Sabit görüntü ayarı kamera hareketini kapatıyor.
 - Görev ve konuşma panelleri metne göre boyutlanıyor. Konuşmacı adı ve tırnaklı replik iki dilde de ayrı gösteriliyor. Tabaklar, not, takvim ve saat oda çiziminin parçası. Market kedisi altı yürüyüş karesiyle kaba yaklaşıyor, başını eğiyor ve yedikten sonra uzaklaşıyor.
 - Parkta bankı tutmayı kabul edince hedef bankın sağ ucunu gösteriyor. Halkayı alınca hedef sağ çiçekliğin musluğuna geçiyor. İki yardım da isteğe bağlı. Salıncak anısından sonra harita önce park çıkışını, sokakta kafe camını işaretliyor.
@@ -11,7 +15,7 @@
 - Altı mekânın çizimli mini haritasında mavi ok oyuncunun yönünü, altın baklava hedefi, açık renk kareler çıkışları gösteriyor. Günlük düğmesi fareyle açılıyor. Soldan not seçilebiliyor. Metnin üzerinde tekerlekle veya alttaki düğmelerle sayfa değişiyor.
 - Elias ve aynadaki yansıması aynı çizimden geliyor. Yandan yürüyüş sekiz kareli. Oyuncunun katettiği mesafe adımları ve sesleri eşliyor. Dört adım sesinin tepe seviyesi önceki sürüme göre 10,7 dB daha düşük. Kulaklıkla dinleme yapılmadı.
 - Altı mekân için karakter boyları ayrı ayarlandı. Mara ve otomobil büyütüldü. Duraktaki yabancı, okul penceresindeki çocuk ve tren yeni çizimlerle gösteriliyor. Aracın çarpışma ve etkileşim alanları yeni gövdesine göre ayarlandı.
-- Godot 4.8 ile `tests/polish_test.tscn` içinde 294 kontrol geçti. İki dilde konuşma ve hedef yerleşimi, kayıtların birbirini etkilememesi, iptal, yedekten yükleme, engel içindeki konumu reddetme ve fareyle günlük kullanımı sınandı. İlerleme testinde 30, 60 ve 120 FPS hızlarının her birinde 492 kontrol geçti. Yürüyüş testi 17 etkileşimle okula ulaştı. Oyun görüntüleri 960 × 540 ve 1280 × 720 çözünürlüklerde kontrol edildi.
+- Godot 4.8 ile `tests/polish_test.tscn` içinde 384 kontrol geçti. İki dilde metin yerleşimi, telefon ve seçim panelleri, harita koordinatları, geçici rehber, kayıtlar ve fareyle günlük kullanımı sınandı. İlerleme testinde 30, 60 ve 120 FPS hızlarının her birinde 498 kontrol geçti. Yürüyüş testi 17 etkileşimle okula ulaştı. Oyun görüntüleri 960 × 540 ve 1280 × 720 çözünürlüklerde kontrol edildi.
 
 ## 18 Aralık 2026 · 0.0.5-dev
 

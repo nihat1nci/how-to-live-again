@@ -65,8 +65,10 @@ func _draw() -> void:
 
 func _exit(x: int, y: int, key: String, left: bool) -> void:
 	var label := "‹ " + GameManager.t(key) if left else GameManager.t(key) + " ›"
-	draw_rect(Rect2(x, y, 104, 26), Color("#101a25eb"))
-	draw_string(face, Vector2(x, y + 18), label, HORIZONTAL_ALIGNMENT_CENTER, 104, 13, UI.AMBER)
+	var baseline := Vector2(x, y + 18)
+	light(baseline + Vector2(52, -5), Vector2(66, 18), Color("#061221", 0.67))
+	draw_string_outline(face, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, 104, 13, 3, Color("#08111bcd"))
+	draw_string(face, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, 104, 13, Color("#eed3a6"))
 
 func _cat(p: Vector2) -> void:
 	var frame := 6

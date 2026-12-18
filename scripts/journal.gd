@@ -2,10 +2,10 @@ extends Control
 
 const UI := preload("res://scripts/night_ui.gd")
 const NOTES := {
-	"P01.WAKE": "J.START", "P01.CALENDAR": "P01.CAL", "P02.PHOTO": "P02.BACK",
-	"P02.NOTE": "P02.NOTE", "P03.BOOK": "P03.KEY", "P03.DRAWER": "J.DRAWER",
-	"P03.PHONE": "P03.PHONE", "I01.BOARD": "I01.NUMBER", "I01.FEED_CAT": "I01.FED",
-	"I02.WARN": "I02.WARN", "I03.MARA": "I03.LATER", "I04.SWING.FIRST": "J.SWING",
+	"P01.WAKE": "J.START", "P01.CALENDAR": "J.CALENDAR", "P02.PHOTO": "P02.BACK",
+	"P02.NOTE": "P02.NOTE", "P03.BOOK": "J.BOOK", "P03.DRAWER": "J.DRAWER",
+	"P03.PHONE": "P03.PHONE", "I01.BOARD": "J.POSTER", "I01.FEED_CAT": "I01.FED",
+	"I02.WARN": "I02.WARN", "I03.MARA": "J.MARA", "I04.SWING.FIRST": "J.SWING",
 	"I05.CAFE": "J.CAFE", "I06.PASS2": "I06.PASS2", "I06.STAIRS": "J.STEPS", "I06.CHILD": "I06.CHILD",
 }
 var entries: Array[String] = []
@@ -16,6 +16,8 @@ var index_list := VBoxContainer.new()
 var previous := Button.new()
 var next := Button.new()
 var close := Button.new()
+var guide := Button.new()
+var reading_guide := false
 var title := Label.new()
 var heading := Label.new()
 var counter := Label.new()
@@ -42,6 +44,7 @@ func _ready() -> void:
 	_place(drawing, Rect2(0, 0, 960, 540))
 	drawing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	drawing.draw.connect(_sketch)
+	_button(guide, "Controls", Rect2(387, 81, 162, 32), _toggle_guide)
 	_button(close, "Close", Rect2(731, 81, 105, 32), func(): closed.emit())
 	_button(previous, "Previous", Rect2(365, 400, 158, 36), step.bind(-1))
 	_button(next, "Next", Rect2(660, 400, 158, 36), step.bind(1))
@@ -103,10 +106,39 @@ func _title(i: int) -> String:
 func step(amount: int) -> void:
 	_select(clampi(page + amount, 0, entries.size() - 1))
 
+func _toggle_guide() -> void:
+	if reading_guide:
+		_select(page)
+		return
+	reading_guide = true
+	guide.text = GameManager.t("HUD.BACK")
+	heading.text = GameManager.t("HUD.GUIDE")
+	note.tab_stops = PackedFloat32Array([136])
+	note.text = GameManager.t("J.GUIDE")
+	if GameManager.reflection_unlocked:
+		note.text += "\n" + GameManager.t("J.FOCUS")
+	note.text += "\n" + GameManager.t("J.MAP")
+	note.add_theme_font_size_override("font_size", 15)
+	note.size = Vector2(448, 237)
+	counter.hide()
+	previous.hide()
+	next.hide()
+	goal.hide()
+	drawing.hide()
+
 func _select(i: int) -> void:
+	reading_guide = false
+	guide.text = GameManager.t("HUD.GUIDE")
+	counter.show()
+	previous.show()
+	next.show()
+	drawing.show()
+	note.tab_stops = PackedFloat32Array()
+	note.add_theme_font_size_override("font_size", 17)
 	page = i
 	heading.text = _title(i)
 	note.text = GameManager.t(entries[i])
+	note.size = Vector2(448, 105)
 	goal.text = GameManager.t("HUD.GOAL") + "\n" + GameManager.objective
 	goal.visible = entries[i] not in ["J.CAFE", "J.PARK", "J.SWING"]
 	counter.text = "%02d  /  %02d" % [i + 1, entries.size()]

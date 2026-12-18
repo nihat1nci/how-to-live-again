@@ -1,6 +1,6 @@
 extends "res://scripts/atmosphere.gd"
 
-const STREET := preload("res://assets/art/street.png")
+const STREET := preload("res://assets/art/market_open.png")
 const PASSAGE := preload("res://assets/art/passage.png")
 const MEMORIES := preload("res://assets/art/memories.png")
 const CARS := preload("res://assets/art/people_and_car.png")
@@ -13,6 +13,7 @@ const WINDOWS := [
 var stranger := Figure.new()
 const UI := preload("res://scripts/night_ui.gd")
 var letters := UI.font(["Consolas", "DejaVu Sans Mono"], 1, 700)
+var enamel := UI.font(["Georgia", "DejaVu Serif"], 1, 700)
 var rings := 0
 var reveal := 0.0
 var car := Node2D.new()
@@ -37,7 +38,10 @@ func _draw() -> void:
 	var moved := GameManager.seen("I06.PASS1") and not GameManager.chapter_one_complete
 	var lost := GameManager.seen("I06.PASS2") and not GameManager.chapter_one_complete
 	if lost and reveal > 0:
-		draw_texture_rect(PASSAGE, Rect2(0, 0, 1600, 720), false, Color(Color.WHITE, smoothstep(0.0, 1.0, reveal)))
+		# Only the eastern end changes. The shop must stay open in both versions of the street.
+		var east := Rect2(1100, 0, 500, 720)
+		var ratio := PASSAGE.get_size() / Vector2(1600, 720)
+		draw_texture_rect_region(PASSAGE, east, Rect2(east.position * ratio, east.size * ratio), Color(Color.WHITE, smoothstep(0.0, 1.0, reveal)))
 	if moved:
 		# The building moves one bay at a time. Keep the skyline and its wires
 		# intact, cropping at the parapet and never compressing the windows.
@@ -45,13 +49,7 @@ func _draw() -> void:
 		var width := 296.0 if lost else 126.0
 		var pixels := width * STREET.get_width() / 1600.0
 		draw_texture_rect_region(STREET, Rect2(905, 52, width, 446), Rect2(279 - minf(pixels, 279), 61, minf(pixels, 279), 521))
-	_sign(944 if moved else 106, 439, "⌂   7", 66)
-	_sign(481, 339, GameManager.t("MAP.STORE"), 110)
-	_sign(751, 364, "1 min" if not GameManager.language else "1 dk", 78)
-	_sign(1343, 338, "Somewhere", 160)
-	_sign(1526, 363, GameManager.t("MAP.SCHOOL") + "  →", 128)
-	if not lost:
-		_sign(1093, 426, GameManager.t("MAP.PARK") + "  ↑", 98)
+	_street_signs(moved, lost)
 	if GameManager.state.choices.get("I02.WARN") == "bus":
 		for i in 105:
 			var p := Vector2(664 + i % 35 * 5, 405 + floori(i / 35.0) * 15)
@@ -61,7 +59,11 @@ func _draw() -> void:
 		_cafe()
 	if GameManager.seen("I05.CAFE") and not GameManager.seen("I06.CALL"):
 		light(Vector2(295, 411), Vector2(64, 97), Color("#98ffec", 0.30))
-		_sign(295, 314, ("→ " + GameManager.t("MAP.SCHOOL")) if rings >= 3 else GameManager.t("MAP.RING") + " " + str(rings), 121)
+		if rings >= 3:
+			_paint(296, 409, "→", letters, 27, Color("#e1fff5"))
+		else:
+			for i in rings:
+				light(Vector2(286 + i * 11, 357), Vector2(8, 6), Color("#96f2da", 0.8))
 	if lost:
 		_water_sign()
 		if reveal > 0:
@@ -71,9 +73,31 @@ func _draw() -> void:
 	if GameManager.chapter_one_complete:
 		_draw_event()
 
-func _sign(x: int, y: int, value: String, width: int) -> void:
-	draw_rect(Rect2(x - width * 0.5, y - 16, width, 24), Color("#081522ec"))
-	draw_string(letters, Vector2(x - width * 0.5, y + 1), value, HORIZONTAL_ALIGNMENT_CENTER, width, 14, Color("#efce98"))
+func _paint(x: int, baseline: int, value: String, font: Font, points: int, tint: Color) -> void:
+	var start := Vector2(roundf(x - font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x * 0.5), baseline)
+	draw_string_outline(font, start, value, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 2, Color("#100e13ae"))
+	draw_string(font, start, value, HORIZONTAL_ALIGNMENT_LEFT, -1, points, tint)
+
+func _street_signs(moved: bool, lost: bool) -> void:
+	# Paint on the masonry and striped canvas. The shop's letters are in the painting.
+	_paint(944 if moved else 109, 447, "7", enamel, 20, Color("#e8c997"))
+	_paint(1334, 346, "Somewhere", enamel, 20, Color("#edc997"))
+	_paint(1527, 381, GameManager.t("MAP.SCHOOL") + "  →", letters, 14, Color("#e0d5b5"))
+	if not lost:
+		# A weathered green enamel plaque fixed to the park fence.
+		var plate := Rect2(1044, 447, 86, 23)
+		draw_rect(plate, Color("#173632"))
+		draw_rect(plate.grow(-2), Color("#80957c"), false, 1)
+		for x in [1049, 1125]:
+			draw_circle(Vector2(x, 458), 1.3, Color("#969477"))
+		_paint(1087, 463, GameManager.t("MAP.PARK") + " ↑", letters, 13, Color("#dad4ae"))
+	# The arrival readout hangs from the left side of the shelter roof.
+	for x in [669, 724]:
+		draw_line(Vector2(x, 333), Vector2(x, 344), Color("#162028"), 3)
+	draw_rect(Rect2(660, 343, 74, 25), Color("#39454a"))
+	draw_rect(Rect2(662, 345, 70, 21), Color("#161a1b"))
+	light(Vector2(697, 356), Vector2(39, 13), Color("#e69032", 0.20))
+	_paint(697, 361, "1 dk" if GameManager.language else "1 min", letters, 15, Color("#ffc870"))
 
 func _cafe() -> void:
 	var right := GameManager.seen("I05.GLASS")

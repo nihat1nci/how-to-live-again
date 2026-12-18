@@ -84,11 +84,12 @@ func _play_route(route: String) -> void:
 		_action("skip_scene")
 		_expect(room.player.can_move and room.room_camera.zoom == Vector2.ONE * 0.75, "skip restores overhead view")
 	else:
-		for line in 4:
+		for line in room.OPENING.size() - 1:
 			room.hud.advance_dialogue()
 		_expect(room.opening.texture.region.position.y > 400, "sitting view follows the crack")
 	_finish_dialogue(room.hud)
 	_expect(room.player.can_move and GameManager.objective == GameManager.t("P01.OBJECTIVE"), "wake releases movement")
+	_expect(room.hud.tip_key in ["HUD.HELP", "HUD.PAD"] and room.hud.tip_seconds > 0, "short guide appears after waking or skipping")
 	_expect(not GameManager.t("J.START").contains("Elias"), "name withheld before swing")
 	if explore:
 		await _check_steps(room.player, "wood_0")
@@ -207,7 +208,7 @@ func _play_route(route: String) -> void:
 	await _use_at(city, "Swing", Vector2(803, 421))
 	_expect(not GameManager.reflection_unlocked, "swing requires meeting Mara")
 	await _use_at(city, "Mara", Vector2(356, 426))
-	_expect(city.hud.choice_active, "Mara offers optional help")
+	_expect(city.hud.choice_active and city.hud.choice_label.text == GameManager.t("I03.OFFER"), "Mara offers optional help after the introduction")
 	if route == "answer":
 		city.hud._on_choice_one_pressed()
 		_finish_dialogue(city.hud)
@@ -251,6 +252,10 @@ func _play_route(route: String) -> void:
 	else:
 		_finish_dialogue(city.hud)
 	_expect(GameManager.reflection_unlocked and GameManager.t("J.START").contains("Elias") and city.player.can_move, "name and blue return together")
+	city.hud.show_notes()
+	city.hud.journal.guide.pressed.emit()
+	_expect(city.hud.journal.note.text.contains(GameManager.t("J.FOCUS")), "journal explains focus after the swing")
+	city.hud.journal.close.pressed.emit()
 	_expect(GameManager.objective == GameManager.t("I04.LEAVE_PARK") and city.hud.minimap._target() == "ParkExit", "route to café begins at park exit")
 	_expect("park_call" in GameManager.state.memories and GameManager.state.ending_id.is_empty(), "memory is not an ending")
 	if explore:

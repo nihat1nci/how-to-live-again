@@ -10,8 +10,10 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 
 ### What's new
 
-- Wake up in first person, look at the crack above the bed and follow the camera into the apartment.
-- Explore six illustrated locations with a journal and a map that tracks the current objective. The journal supports mouse navigation.
+- Wake up in first person and follow a familiar voice through the television static. Revised English and Turkish dialogue connects the opening, notebook clues and conversations with the stranger and Mara.
+- A short movement guide appears when you get out of bed. Open **Journal → How to play** at any time to see the controls again. The guide adds blue focus once you unlock it.
+- Explore six illustrated locations. The apartment map now uses the room painting itself, including the corrected dresser and calendar. Street signs are part of the scenery and the shop entrance is visibly open.
+- Phone messages and dialogue choices sit near the bottom of the screen and resize to fit the text.
 - Give the shop cat space to eat. In the park, help Mara with the bench or take the spare coupling to the tap. These encounters are optional.
 - Look for footprints on the wet street and the light in the school window. Character scale, walking animations, reflections and footstep levels have been revised.
 - Use one automatic checkpoint and five manual saves. Language, sound, display, reduced motion and map visibility share one settings screen.
@@ -29,14 +31,14 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 | Action | Keyboard / mouse | Controller |
 | --- | --- | --- |
 | Move | WASD | Left stick |
-| Interact / advance dialogue | E or Enter; left-click an object or dialogue | Bottom face button |
+| Interact / advance dialogue | E, Enter or left-click an object or dialogue | Bottom face button |
 | Pause | Escape | Menu button |
 | Blue focus | Q after the swing | Left face button (Xbox X / PlayStation Square) |
 | Journal | Tab or click the journal button. Pick a note, use the wheel over the text, or press Left/Right. | Y, then D-pad |
 | Phone | P | Right shoulder |
 | Back | Escape | B |
 | Skip the opening or swing memory | R | Back / View |
-| Choose a dialogue response | Left/Right, then E; or click a choice | D-pad/stick, then bottom face button |
+| Choose a dialogue response | Left/Right, then E, or click a choice | D-pad/stick, then bottom face button |
 | Fullscreen | F11 or the pause menu | Pause menu |
 
 Open **Settings** from the title or pause menu to adjust volume, language, reduced motion, fullscreen and the minimap. The blue arrow tracks your position and heading. A gold diamond marks the next objective, pale squares indicate exits and dots show nearby interactions. The map hides during dialogue and memories.
@@ -90,7 +92,7 @@ $godot = ".\.tools\Godot_v4.8-stable_win64_console.exe"
 & $godot --headless --path . --fixed-fps 60 res://tests/polish_test.tscn
 ```
 
-The tests cover scene loading, keyboard and mouse interaction, both apartment clue orders, the city route, Reflection, chapter completion, save recovery, audio cues, volume settings and interaction placement.
+The tests cover scene loading, keyboard and mouse interaction, both apartment clue orders, the city route, blue focus, chapter completion, save recovery, audio cues and volume settings. They also check both languages, map coordinates, the timed guide, journal navigation and the size and placement of phone and choice panels.
 
 ## Project documentation
 
