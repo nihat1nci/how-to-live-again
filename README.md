@@ -6,7 +6,7 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 
 ## Current build
 
-`0.0.5-dev` follows the v2 story through the Prologue and Chapter I. Start a new game for the revised opening. English is the default. The title menu offers Turkish and a still-image mode with instant text.
+[`v0.0.5`](https://github.com/nihat1nci/how-to-live-again/tree/v0.0.5) follows the v2 story through the Prologue and Chapter I. Start a new game for the revised opening. English is the default. The title menu offers Turkish and a still-image mode with instant text.
 
 ### What's new
 

@@ -1,6 +1,6 @@
 # Geliştirme durumu
 
-## 18 Aralık 2026 · Oynanış düzeltmeleri
+## 18 Aralık 2026 · v0.0.5 · Oynanış düzeltmeleri
 
 - Prolog ve Bölüm I’in Türkçe ve İngilizce metinleri yeniden düzenlendi. Açılışta karakter kendi sesini televizyondan duyuyor. Defterde çizimlerden faturalara geçiş, durak ve park kapısındaki karşılaşmalar, Mara’nın adını sorması ve salıncak anısı birbirine bağlandı.
 - Başlangıç rehberi yataktan kalkınca en fazla 10 saniye görünüyor. İlk etkileşimde veya günlük açıldığında kapanıyor. Günlükteki Rehber düğmesi aynı sayfaya geri dönüyor. Mavi odak tuşu salıncaktan sonra rehbere ekleniyor.
@@ -17,9 +17,9 @@
 - Altı mekân için karakter boyları ayrı ayarlandı. Mara ve otomobil büyütüldü. Duraktaki yabancı, okul penceresindeki çocuk ve tren yeni çizimlerle gösteriliyor. Aracın çarpışma ve etkileşim alanları yeni gövdesine göre ayarlandı.
 - Godot 4.8 ile `tests/polish_test.tscn` içinde 384 kontrol geçti. İki dilde metin yerleşimi, telefon ve seçim panelleri, harita koordinatları, geçici rehber, kayıtlar ve fareyle günlük kullanımı sınandı. İlerleme testinde 30, 60 ve 120 FPS hızlarının her birinde 498 kontrol geçti. Yürüyüş testi 17 etkileşimle okula ulaştı. Oyun görüntüleri 960 × 540 ve 1280 × 720 çözünürlüklerde kontrol edildi.
 
-## 18 Aralık 2026 · 0.0.5-dev
+## v0.0.5 kapsamı
 
-**P01–P03 ve I01–I06 oynanabilir.** Bu yerel geliştirme sürümünün son sahnesi okul penceresindeki çocuktur. **İlk eksik sahne II01, İlk yoklama.** İmzalı kâğıt, tam ad ve çocuğun üç diyalog dalı bu aşamada açılmıyor. II–V ve beş final henüz oynanamıyor. Kayıtta final alanı boş kalıyor.
+**P01–P03 ve I01–I06 oynanabilir.** Sürüm, okul penceresindeki çocukla bitiyor. **İlk eksik sahne II01, İlk yoklama.** İmzalı kâğıt, tam ad ve çocuğun üç diyalog dalı bu aşamada açılmıyor. II–V ve beş final henüz oynanamıyor. Kayıtta final alanı boş kalıyor.
 
 Kaynak olarak `How_to_Live_Again_v2.md` kullanıldı. Anlatı ile uygulama koşulları arasındaki farklarda rehberdeki dal koşulları izlendi. [Sahne karşılaştırması ve kabul testleri](STORY_V2.md) ayrıntıları veriyor.
 
