@@ -7,7 +7,7 @@ const Words := preload("res://scripts/story_text.gd")
 const ROOM := "res://scenes/apartment.tscn"
 const CITY := "res://scenes/exterior.tscn"
 const MENU := "res://scenes/main_menu.tscn"
-const PLACES := ["room", "hall", "street", "market", "park", "school"]
+const PLACES := ["room", "hall", "street", "market", "park", "school", "corridor", "classroom", "yard"]
 const LIFE := ["cat_trust", "bank_help", "watered", "played_ball", "concert", "shared_tea"]
 const SETTINGS := "user://htla_story.cfg"
 var settings_path := SETTINGS
@@ -28,6 +28,10 @@ const REWARDS := {
 	"I05.CAFE": {"memories": ["window_bird"]},
 	"I06.PASS1": {"world_flags": ["building_moved"]},
 	"I06.SCHOOL": {"world_flags": ["school_reached"]},
+	"II01.PAPER": {"memories": ["signature"], "world_flags": ["full_name_known"]},
+	"II01.TICKET": {"memories": ["window_seat"]},
+	"II02.PASS": {"world_flags": ["played_ball"]},
+	"II02.WHEEL": {"memories": ["wheel"]},
 }
 # The same prerequisites drive world interactions, rewards and save replay.
 const NEEDS := {
@@ -42,6 +46,10 @@ const NEEDS := {
 	"I05.GLASS": ["I04.SWING.FIRST"], "I05.CAFE": ["I05.GLASS"],
 	"I06.ARROW": ["I05.CAFE"], "I06.CALL": ["I05.CAFE"], "I06.PASS1": ["I06.CALL"], "I06.PASS2": ["I06.PASS1"], "I06.MARKET": ["I06.PASS1"],
 	"I06.STAIRS": ["I06.PASS2"], "I06.SCHOOL": ["I06.STAIRS"], "I06.CHILD": ["I06.SCHOOL"],
+	"II01.BELL": ["I06.CHILD"], "II01.BOARD": ["II01.BELL"], "II01.PAPER": ["II01.BOARD"],
+	"II01.TICKET": ["II01.PAPER"], "II02.PASS": ["II01.TICKET"],
+	"II02.MATCH": ["II01.TICKET"], "II02.WHEEL": ["II02.MATCH"],
+	"II02.UPSTAIRS": ["II02.WHEEL"],
 }
 
 var paused := false
@@ -87,13 +95,16 @@ func set_preferences(locale: int, still: bool) -> void:
 	language_changed.emit()
 	refresh_objective()
 
+func hero_name() -> String:
+	if seen("II01.PAPER"): return "Elias Ward"
+	return "Elias" if reflection_unlocked else ("Sen" if language else "You")
+
 func t(key: String) -> String:
 	if not Words.LINES.has(key):
 		push_error("Missing story key " + key)
 		return key
 	var value: String = Words.LINES[key][language]
-	var speaker := "Elias" if reflection_unlocked else ("Sen" if language else "You")
-	value = value.replace("@", speaker)
+	value = value.replace("@", hero_name())
 	var separator := value.find(" — ")
 	if separator > 0:
 		return value.left(separator) + ": “" + value.substr(separator + 3) + "”"
@@ -145,6 +156,14 @@ func apply_event(id: String, branch := "", restoring := false) -> bool:
 		return false
 	if id.begins_with("I") and not seen("P03.TITLE"):
 		return false
+	if id == "II01.TICKET" and branch not in ["unsure", "together", "later"]:
+		return false
+	if id == "II02.PASS" and seen("II02.MATCH"):
+		return false
+	if id == "II02.MATCH":
+		var valid_answers := ["goal", "sit"] if seen("II02.PASS") else ["skip"]
+		if branch not in valid_answers:
+			return false
 	for group in REWARDS.get(id, {}):
 		for reward in REWARDS[id][group]:
 			if reward not in state[group]:
@@ -173,7 +192,10 @@ func pending_park_task() -> String:
 func refresh_objective() -> void:
 	var beat := "P01"
 	var target := "P01.OBJECTIVE"
-	if seen("I06.SCHOOL"):
+	if state.checkpoint_id in ["corridor", "classroom", "yard"]:
+		beat = "II02" if seen("II01.TICKET") else "II01"
+		target = school_objective()
+	elif seen("I06.SCHOOL"):
 		beat = "I06"
 		target = "I06.END" if seen("I06.CHILD") else "I06.LOOK"
 	elif seen("I05.CAFE"):
@@ -217,10 +239,22 @@ func refresh_objective() -> void:
 			target = "I04.LEAVE_PARK" if not seen("I05.CAFE") else "I03.RETURN"
 	elif state.checkpoint_id == "street" and seen("I02.WARN") and not reflection_unlocked:
 		target = "I03.GATE"
-	if state.checkpoint_id == "street" and chapter_one_complete and not seen("I06.CHILD"):
+	if state.checkpoint_id == "street" and chapter_one_complete:
 		target = "I06.RETURN"
 	objective_id = target
 	set_objective(t(target))
+
+func school_objective() -> String:
+	if state.checkpoint_id == "corridor":
+		if seen("II02.UPSTAIRS"): return "II02.END"
+		return "II01.OUT" if seen("II01.TICKET") else "II01.DOOR"
+	if state.checkpoint_id == "classroom":
+		if seen("II01.TICKET"): return "II01.LEAVE"
+		if seen("II01.PAPER"): return "II01.TALK"
+		return "II01.READ" if seen("II01.BOARD") else "II01.LOOK"
+	if seen("II02.WHEEL"): return "II02.BACK"
+	if seen("II02.MATCH"): return "II02.STEP"
+	return "II02.TURN" if seen("II02.PASS") else "II02.MEET"
 
 func set_objective(value: String) -> void:
 	if objective != value:
@@ -231,6 +265,9 @@ func can_enter(place: String) -> bool:
 	if place == "room": return not seen("P03.TITLE")
 	if not seen("P03.TITLE"): return false
 	if place == "school": return chapter_one_complete
+	if place == "corridor": return seen("I06.CHILD")
+	if place == "classroom": return seen("II01.BELL")
+	if place == "yard": return seen("II01.TICKET")
 	if place == "park": return seen("I02.WARN") and crossing != 2
 	return place in ["street", "market", "hall"]
 

@@ -202,7 +202,7 @@ func _play_route(route: String) -> void:
 		await _use_at(city, "ParkGate", Vector2(1080, 535))
 	else:
 		await _use_at(city, "BusStop", Vector2(808, 525))
-	_expect(city.hud.choice_active, "both approaches meet the stranger")
+	_expect(city.hud.choice_active and city.hud.conversation.visible and city.hud.conversation.partner == "stranger", "both approaches keep the stranger visible during the choice")
 	if explore:
 		city.hud.choice_two.grab_focus()
 		city.hud.toggle_pause()
@@ -220,7 +220,7 @@ func _play_route(route: String) -> void:
 	await _blocked(city, "Swing", Vector2(803, 421))
 	_expect(not GameManager.reflection_unlocked, "swing requires meeting Mara")
 	await _use_at(city, "Mara", Vector2(356, 426))
-	_expect(city.hud.choice_active and city.hud.choice_label.text == GameManager.t("I03.OFFER"), "Mara offers optional help after the introduction")
+	_expect(city.hud.choice_active and city.hud.conversation.speaker == "Mara" and GameManager.t("I03.OFFER").contains(city.hud.choice_label.text), "Mara offers optional help after the introduction")
 	if route == "answer":
 		city.hud._on_choice_one_pressed()
 		_finish_dialogue(city.hud)
@@ -335,14 +335,94 @@ func _play_route(route: String) -> void:
 	city = await _move_to(city, "UnderpassEcho", Vector2(1518, 537), "school")
 	_finish_dialogue(city.hud)
 	_expect(GameManager.chapter_one_complete and GameManager.seen("I06.CHILD") and GameManager.state.ending_id == "", "school window ends Chapter I only")
-	_expect(city.hud.minimap._target().is_empty() and GameManager.objective == GameManager.t("I06.END"), "no repeat marker after the window")
+	_expect(city.hud.minimap._target() == "SchoolDoor" and GameManager.objective == GameManager.t("I06.END"), "school door replaces window marker")
 	await _continue_from_menu()
 	city = get_tree().current_scene
 	_expect(city.place == "school" and not city.hud.dialogue_active and not GameManager.reflection_active, "Continue restores school without replay")
-	city = await _move_to(city, "SchoolExit", Vector2(130, 430), "street")
-	_expect(city.get_node("ParkGate").enabled and not city.rain.reverse and GameManager.crossing == 0 and city.hud.minimap._target().is_empty(), "normal map restored without a stale objective")
+	city = await _move_to(city, "SchoolExit", Vector2(42, 430), "street")
+	_expect(city.get_node("ParkGate").enabled and not city.rain.reverse and GameManager.crossing == 0 and city.hud.minimap._target() == "UnderpassEcho", "normal map restored with route back to school")
+	city = await _move_to(city, "UnderpassEcho", Vector2(1518, 537), "school")
+	await _school_route(city, ["wait", "answer", "announcement"].find(route))
+	city = get_tree().current_scene
 	city.hud._on_main_menu_pressed()
 	await get_tree().scene_changed
+
+func _school_route(city: Node, route: int) -> void:
+	var lives := GameManager.life_count()
+	_expect(not GameManager.can_enter("classroom") and not GameManager.can_enter("yard"), "no bypassing the school entrance")
+	city = await _move_to(city, "SchoolDoor", Vector2(160, 423), "corridor")
+	_finish_dialogue(city.hud)
+	_expect(GameManager.seen("II01.BELL") and city.hud.minimap._target() == "ClassDoor", "first bell marks the classroom")
+	await _blocked(city, "YardGate", Vector2(622, 435))
+	city = await _move_to(city, "ClassDoor", Vector2(872, 432), "classroom")
+	await _blocked(city, "SignedPaper", Vector2(799, 462))
+	_expect(GameManager.hero_name() == "Elias", "surname still hidden")
+	await _use_at(city, "Chalkboard", Vector2(440, 460))
+	_expect(city.hud.minimap._target() == "SignedPaper", "the question leads to the signature")
+	await _use_at(city, "SignedPaper", Vector2(799, 462))
+	_expect(GameManager.hero_name() == "Elias Ward" and GameManager.state.memories.count("signature") == 1, "read signature once")
+	if route == 0:
+		_expect(SaveSystem.save_manual(4, city.player.position) and SaveSystem.load_game(4), "manual save at the first unanswered question")
+		_expect(SaveSystem.delete_slot(4), "release the isolated school test slot")
+		GameManager.change_scene(GameManager.current_scene_path)
+		await get_tree().scene_changed
+		city = get_tree().current_scene
+		_expect(city.hud.minimap._target() == "Schoolboy" and not GameManager.dialogue_active, "resume at a pending reply")
+		_expect(city.player.position.distance_to(Vector2(799, 462)) < 2.0, "classroom restores a safe manual position")
+		await _use_at(city, "Schoolboy", Vector2(664, 461))
+	var hud: CanvasLayer = city.hud
+	_expect(hud.choice_active and hud.choice_three.visible and hud.conversation.partner == "child", "three ways to remember the seat")
+	hud.buttons[route].grab_focus()
+	hud.toggle_pause()
+	var old_language := GameManager.language
+	GameManager.language = 1 - old_language
+	GameManager.language_changed.emit()
+	hud.toggle_pause()
+	_expect(hud.buttons[route].has_focus() and hud.choice_three.text == GameManager.t("II01.LATER"), "resume and retranslate all three options")
+	_expect(hud.choice_three.get_rect().end.x <= hud.choice_panel.size.x - 20 and hud.choice_label.get_rect().end.y < hud.choice_two.position.y, "all responses fit")
+	if route == 2:
+		for down in [true, false]:
+			var click := InputEventMouseButton.new()
+			click.position = hud.choice_three.get_global_rect().get_center()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = down
+			get_viewport().push_input(click, true)
+	else:
+		_interact()
+	_expect(hud.conversation.visible and hud.story_keys[0] == ["II01.TELL", "II01.TURN", "II01.PENCIL"][route], "reply changes how the mark is revealed")
+	_finish_dialogue(hud)
+	GameManager.language = old_language
+	GameManager.language_changed.emit()
+	_expect(GameManager.state.choices.get("II01.TICKET") == ["unsure", "together", "later"][route] and not hud.conversation.visible, "seat choice commits at the bell")
+	city = await _move_to(city, "ClassExit", Vector2(72, 460), "corridor")
+	city = await _move_to(city, "YardGate", Vector2(628, 432), "yard")
+	_expect(not GameManager.apply_event("II02.WHEEL") and not GameManager.apply_event("II02.MATCH", "goal"), "no wheel reward or goal out of order")
+	await _use_at(city, "Ball", Vector2(445, 435))
+	city.hud.buttons[1 if route == 2 else 0].pressed.emit()
+	_finish_dialogue(city.hud)
+	if route != 2:
+		_expect(not city.get_node("Ball").enabled, "no shot before the first pass lands")
+		await get_tree().create_timer(0.9).timeout
+		_expect(city.hud.minimap._target() == "Ball" and not city.get_node("WheelMarks").enabled, "pass settles before the untimed choice")
+		await _continue_from_menu()
+		city = get_tree().current_scene
+		await _use_at(city, "Ball", Vector2(323, 440))
+		city.hud.buttons[route].pressed.emit()
+		await get_tree().create_timer(1.6).timeout
+		_expect(not city.world_painter.rolling and not city.lining_up and city.hud.conversation.visible, "kick and sit both return control to the child")
+		_finish_dialogue(city.hud)
+	_expect(GameManager.state.choices.get("II02.MATCH") == ["goal", "sit", "skip"][route], "goal, first pass or no game")
+	_expect(GameManager.life_count() == lives + int(route != 2), "only a played pass counts once")
+	await _use_at(city, "WheelMarks", Vector2(672, 428))
+	await _use_at(city, "WheelMarks", Vector2(672, 428))
+	_expect(GameManager.state.memories.count("wheel") == 1 and city.hud.minimap._target() == "YardExit", "wheel available once on every route")
+	city = await _move_to(city, "YardExit", Vector2(162, 430), "corridor")
+	_expect(city.hud.story_keys[0] == ("II02.LEFT" if route == 2 else "II02.PLAYED"), "child remembers the match")
+	_finish_dialogue(city.hud)
+	await _continue_from_menu()
+	city = get_tree().current_scene
+	_expect(city.place == "corridor" and GameManager.objective_id == "II02.END" and GameManager.state.memories.count("wheel") == 1 and GameManager.state.memories.count("signature") == 1, "Chapter II checkpoint restores without replay")
+	_expect(not GameManager.apply_event("II02.PASS") and GameManager.life_count() == lives + int(route != 2), "cannot claim a skipped or duplicate activity")
 
 func _blue(keyboard: bool) -> void:
 	if keyboard:

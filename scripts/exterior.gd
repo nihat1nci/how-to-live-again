@@ -8,6 +8,7 @@ const Rain := preload("res://scripts/rain.gd")
 const SPAWNS := {
 	"hall": Vector2(98, 431), "market": Vector2(777, 434),
 	"park": Vector2(188, 447), "school": Vector2(422, 444),
+	"corridor": Vector2(152, 440), "classroom": Vector2(129, 464), "yard": Vector2(175, 434),
 }
 const RETURNS := {"market": 488, "park": 1086, "school": 1476, "hall": 116}
 var player: CharacterBody2D
@@ -21,6 +22,7 @@ var feed_origin := Vector2.ZERO
 const SWING_EVENT := "I04.SWING.FIRST"
 var memory := false
 var travelling := false
+var lining_up := false
 
 func _ready() -> void:
 	GameManager.paused = false
@@ -29,21 +31,38 @@ func _ready() -> void:
 	place = GameManager.state.checkpoint_id
 	if place == "room":
 		place = "street"
-	var outside := place in ["street", "park", "school"]
+	var outside := place in ["street", "park", "school", "yard"]
 	Sound.enter(Sound.Place.STREET if outside else Sound.Place.ROOM)
 	_setup_world(outside)
 	_setup_player(outside)
-	var top := 394 if place in ["park", "school"] else 381
+	var top := _floor_top() + 12
 	SaveSystem.restore_position(player, Rect2(9, 484, 1583, 185) if place == "street" else Rect2(9, top, 943, 492 - top))
 	hud = HUDScene.instantiate()
 	add_child(hud)
+	hud.conversation.visibility_changed.connect(_stage_actors)
 	match place:
 		"hall": _hall()
 		"street": _street()
 		"market": _market()
 		"park": _park()
 		"school": _school()
+		"corridor": _corridor()
+		"classroom": _classroom()
+		"yard": _yard()
 	_refresh()
+
+func _stage_actors() -> void:
+	var on_map: bool = not hud.conversation.visible
+	player.figure.visible = on_map
+	if place == "street":
+		world_painter.stranger.visible = on_map and not GameManager.seen("I02.WARN")
+	else:
+		world_painter.show_actors = on_map
+
+func _floor_top() -> int:
+	if place == "street": return 472
+	if place == "classroom": return 431
+	return 382 if place in ["park", "school"] else 369
 
 func _setup_world(outside: bool) -> void:
 	if place == "street":
@@ -54,7 +73,7 @@ func _setup_world(outside: bool) -> void:
 	world_painter.z_index = -10
 	add_child(world_painter)
 	var width := 1600 if place == "street" else 960
-	var top := 472 if place == "street" else (382 if place in ["park", "school"] else 369)
+	var top := _floor_top()
 	var bottom := 680 if place == "street" else 503
 	_wall("Buildings", Rect2(0, 0, width, top))
 	_wall("StreetBoundaryBottom", Rect2(0, bottom, width, 80))
@@ -86,6 +105,12 @@ func _setup_player(outside: bool) -> void:
 		player.position = SPAWNS[place]
 		if place == "hall" and GameManager.arrival == "street":
 			player.position.x = 824
+		elif place == "corridor" and GameManager.arrival == "classroom":
+			player.position.x = 848
+		elif place == "corridor" and GameManager.arrival == "yard":
+			player.position.x = 565
+		elif place == "school" and GameManager.arrival == "corridor":
+			player.position.x = 168
 		return
 	var street_x: float = RETURNS.get(GameManager.arrival, 107)
 	if GameManager.crossing > 0:
@@ -137,6 +162,21 @@ func _refresh() -> void:
 	GameManager.refresh_objective()
 	hud.clear_tip()
 	match place:
+		"school":
+			$SchoolDoor.enabled = GameManager.seen("I06.CHILD")
+			$SchoolWindow.enabled = not GameManager.seen("II01.BELL")
+		"corridor":
+			$ClassDoor.enabled = GameManager.seen("II01.BELL")
+			$YardGate.enabled = GameManager.seen("II01.TICKET")
+		"classroom":
+			$SignedPaper.enabled = GameManager.seen("II01.BOARD") and not GameManager.seen("II01.PAPER")
+			$Schoolboy.enabled = GameManager.seen("II01.PAPER") and not GameManager.seen("II01.TICKET")
+		"yard":
+			$Ball.enabled = not world_painter.rolling and not GameManager.seen("II02.MATCH")
+			$Ball.position.x = 327 if GameManager.seen("II02.PASS") else 487
+			$Ball.prompt_text = "ACT.SHOT" if GameManager.seen("II02.PASS") else "ACT.BOY"
+			$WheelMarks.enabled = not GameManager.seen("II02.PASS") or GameManager.seen("II02.MATCH")
+			$WheelMarks.prompt_text = "ACT.STATION" if GameManager.seen("II02.WHEEL") else "ACT.WHEEL"
 		"street":
 			var moved := GameManager.crossing > 0
 			var lost := GameManager.crossing == 2
@@ -151,7 +191,7 @@ func _refresh() -> void:
 			$UnderpassEcho.prompt_text = "ACT.RETURN" if GameManager.chapter_one_complete else ("ACT.STAIRS" if GameManager.seen("I06.STAIRS") else ("ACT.WATER" if lost else "ACT.CROSS"))
 			if GameManager.reflection_unlocked and (not GameManager.seen("I05.CAFE") or (lost and not GameManager.seen("I06.STAIRS"))):
 				hud.show_tip("I04.HINT")
-			world_painter.stranger.visible = not GameManager.seen("I02.WARN")
+			_stage_actors()
 			rain.reverse = lost
 		"market":
 			$StrayCat.enabled = not world_painter.feeding and not GameManager.seen("I01.FOLLOW")
@@ -173,6 +213,13 @@ func _refresh() -> void:
 				hud.show_tip("I04.HINT")
 
 func _process(delta: float) -> void:
+	if lining_up and not player.dialogue_destination.is_finite():
+		lining_up = false
+		player.facing_direction = Vector2.RIGHT
+		player.figure.facing = Vector2.RIGHT
+		player.figure.shot_time = 0.0
+		world_painter.landed.connect(_goal, CONNECT_ONE_SHOT)
+		world_painter.kick(true)
 	if place == "market":
 		$StrayCat.position.x = world_painter.cat_x
 		$StrayCat.enabled = not world_painter.feeding and not GameManager.seen("I01.FOLLOW")
@@ -532,13 +579,130 @@ func _reach_school() -> void:
 	_go("school")
 
 func _school() -> void:
-	_zone("SchoolExit", 127, 172, "HUD.STREET", _go.bind("street"), 413, 175)
+	_zone("SchoolExit", 43, 85, "HUD.STREET", _go.bind("street"), 440, 129)
+	_zone("SchoolDoor", 160, 143, "ACT.ENTER_SCHOOL", _go.bind("corridor"), 330, 330)
 	_zone("SchoolWindow", 579, 209, "ACT.SCHOOL", _window, 312, 306)
 	if not GameManager.seen("I06.CHILD"):
 		_window()
 
 func _window() -> void:
-	hud.say(["I06.WINDOW", "I06.CHILD", "I06.DONE"], _window_done)
+	hud.say(["I06.WINDOW"], _read_lips)
+
+func _read_lips() -> void:
+	hud.say(["I06.CHILD"], _window_done)
 
 func _window_done() -> void:
 	GameManager.record("I06.CHILD")
+	_refresh()
+
+func _corridor() -> void:
+	_zone("FrontDoor", 69, 133, "ACT.SCHOOL_EXIT", _go.bind("school"), 394, 210)
+	_zone("ClassDoor", 876, 140, "ACT.CLASS", _go.bind("classroom"), 320, 351)
+	_zone("YardGate", 626, 180, "ACT.YARD", _go.bind("yard"), 350, 300)
+	if not GameManager.seen("II01.BELL"):
+		Sound.play("school_bell")
+		hud.say(["II01.TITLE", "II01.BELL", "II01.ERASER"], _school_beat.bind("II01.BELL"))
+	elif GameManager.seen("II02.WHEEL") and not GameManager.seen("II02.UPSTAIRS"):
+		var goodbye := ["II02.PLAYED" if GameManager.seen("II02.PASS") else "II02.LEFT"]
+		if GameManager.state.choices.get("II02.MATCH") == "goal":
+			goodbye.append("II02.REMATCH")
+		goodbye.append("II02.NEXT")
+		Sound.play("school_bell")
+		hud.say(goodbye, _school_beat.bind("II02.UPSTAIRS"))
+
+func _school_beat(id: String, branch := "") -> void:
+	GameManager.record(id, branch)
+	_refresh()
+
+func _classroom() -> void:
+	_zone("ClassExit", 68, 130, "ACT.HALLWAY", _go.bind("corridor"), 338, 330)
+	_zone("Chalkboard", 445, 281, "ACT.BLACKBOARD", _read_board, 291, 418)
+	_zone("SignedPaper", 803, 170, "ACT.PAPER", _read_paper, 387, 228)
+	_zone("Schoolboy", 668, 121, "ACT.BOY", _child, 391, 220)
+
+func _read_board() -> void:
+	hud.say(["II01.BOARD", "II01.ANSWERS"], _school_beat.bind("II01.BOARD"))
+
+func _read_paper() -> void:
+	hud.school_memory(true)
+	hud.say(["II01.INK"], _signature)
+
+func _signature() -> void:
+	hud.memory_frame(-1)
+	_school_beat("II01.PAPER")
+	_child()
+
+func _child() -> void:
+	hud.say(["II01.DREW", "II01.WHO", "II01.FIRST", "II01.NAME", "II01.BOTH", "II01.DOUBT",
+		"II01.WORLD", "II01.DRAW", "II01.BOOK", "II01.BORING"], _ticket_question)
+
+func _ticket_question() -> void:
+	hud.ask("II01.ASK", "II01.UNSURE", "II01.TOGETHER", _ticket_answer, "II01.LATER")
+
+func _ticket_answer(index: int) -> void:
+	var answer: Array = [["II01.TELL"], ["II01.TURN", "II01.SHOW"], ["II01.PENCIL", "II01.PENCIL_REPLY"]][index]
+	hud.say(answer + ["II01.RULE", "II01.WITH"], _second_bell.bind(["unsure", "together", "later"][index]))
+
+func _second_bell(branch: String) -> void:
+	_school_beat("II01.TICKET", branch)
+	Sound.play("school_bell")
+	hud.say(["II01.GONE"])
+
+func _yard() -> void:
+	_zone("YardExit", 167, 156, "ACT.HALLWAY", _go.bind("corridor"), 358, 290)
+	_zone("Ball", 487, 148, "ACT.BOY", _ball, 406, 187)
+	_zone("WheelMarks", 675, 148, "ACT.WHEEL", _wheel, 373, 255)
+
+func _ball() -> void:
+	if world_painter.rolling:
+		return
+	if GameManager.seen("II02.PASS"):
+		hud.ask("II02.KICK", "II02.GOAL", "II02.SIT", _shoot)
+	else:
+		hud.say(["II02.PLAY", "II02.TIME", "II02.THEN", "II02.THINK"], _invite)
+
+func _invite() -> void:
+	hud.ask("II02.OFFER", "II02.YES", "II02.NO", _accept_pass)
+
+func _accept_pass(answer: int) -> void:
+	if answer == 1:
+		_sit("skip")
+		return
+	player.facing_direction = (Vector2(484, 383) - player.position).normalized()
+	world_painter.landed.connect(_refresh, CONNECT_ONE_SHOT)
+	world_painter.kick(false)
+	_school_beat("II02.PASS")
+
+func _shoot(answer: int) -> void:
+	if answer == 1:
+		_sit("sit")
+		return
+	if GameManager.still_mode:
+		world_painter.kick(true)
+		_goal()
+	else:
+		GameManager.dialogue_active = true
+		lining_up = true
+		player.dialogue_destination = Vector2(273, 444)
+
+func _goal() -> void:
+	_school_beat("II02.MATCH", "goal")
+	hud.say(["II02.OUT", "II02.CHEAT", "II02.GRIN", "II02.REST"])
+
+func _sit(branch: String) -> void:
+	_school_beat("II02.MATCH", branch)
+	hud.say(["II02.REST"])
+
+func _wheel() -> void:
+	if not GameManager.seen("II02.MATCH"):
+		_school_beat("II02.MATCH", "skip")
+	hud.school_memory(false)
+	Sound.play("wheel")
+	if GameManager.seen("II02.WHEEL"):
+		hud.say(["J.WHEEL"], hud.memory_frame.bind(-1))
+	else:
+		hud.say(["II02.TAPS", "II02.ECHO"], _station)
+
+func _station() -> void:
+	hud.memory_frame(-1)
+	hud.say(["II02.OURS", "II02.COPY"], _school_beat.bind("II02.WHEEL"))

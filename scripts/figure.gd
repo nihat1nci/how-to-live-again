@@ -4,11 +4,14 @@ extends Node2D
 # All motion is measured at the soles, independent of frame rate and acceleration.
 # Match each scene's perspective at its back walk boundary. A bench back is
 # about half an adult, while the market's display fridge is slightly taller.
-const HEIGHTS := {"room": 193.0, "street": 153.0, "hall": 188.0, "market": 229.0, "park": 209.0, "school": 183.0}
+const HEIGHTS := {"room": 193.0, "street": 153.0, "hall": 188.0, "market": 229.0, "park": 209.0, "school": 183.0,
+	"corridor": 202.0, "classroom": 210.0, "yard": 187.0}
 const DEPTH := {"room": Vector2(180, 680), "street": Vector2(484, 668), "hall": Vector2(381, 491),
-	"market": Vector2(381, 491), "park": Vector2(394, 491), "school": Vector2(394, 491)}
+	"market": Vector2(381, 491), "park": Vector2(394, 491), "school": Vector2(394, 491),
+	"corridor": Vector2(381, 491), "classroom": Vector2(441, 491), "yard": Vector2(381, 491)}
 const ELIAS := preload("res://assets/art/elias.png")
 const REACH := preload("res://assets/art/reach.png")
+const KICKS := preload("res://assets/art/football.png")
 # Hand-drawn poses share the same boot position, independent of the arm span.
 const REACH_PIVOTS := [194, 571, 948, 1325]
 const REACH_TIMES := [0.0, 0.06, 0.14, 0.23, 0.43, 0.51, 0.60]
@@ -26,6 +29,7 @@ var walk_phase := 0.0
 var moving := false
 var elapsed := 0.0
 var reach_time := -1.0
+var shot_time := -1.0
 var low_reach := false
 
 func reach(low: bool) -> void:
@@ -42,6 +46,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if shot_time >= 0:
+		shot_time += delta
+		if shot_time >= 0.42 or GameManager.still_mode:
+			shot_time = -1.0
 	if reach_time >= 0:
 		reach_time += delta
 		if moving or reach_time >= 0.66 or GameManager.still_mode:
@@ -62,6 +70,12 @@ func _draw() -> void:
 		source = Rect2(153, 5, 430, 1010)
 		height = 151
 		pivot = 0.576
+	elif shot_time >= 0:
+		atlas = KICKS
+		var backswing := shot_time < 0.14
+		source = Rect2(140, 4, 296, 612) if backswing else Rect2(710, 4, 460, 612)
+		pivot = 0.50 if backswing else 0.319
+		flip = 1
 	elif side and reach_time >= 0 and not moving:
 		var pose := reach_frame()
 		atlas = REACH

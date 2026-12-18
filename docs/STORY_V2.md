@@ -13,7 +13,9 @@ Kaynak metnin 42 sahnesi ile uygulama rehberi birlikte okundu. Karşılaştırma
 | I04 | Sokaktaki mavi parça ve HUD | Salıncak anısı, isim, simge, tekrar ve günlük yoktu. |
 | I05 | Kapalı kafe | Yansıma iki ayrı odak noktasında işleyecek. |
 | I06 | Kulübe ve altgeçit | Tek tetikle biten bölümde üç çağrı dalı, iki geçiş, yan merdiven ve okul eksikti. |
-| II01–II07 | Yok | Okul, yön bulma, çizim ve harita, çocukluk evi, yeşil, müzik şeridi ve salon |
+| II01 | `scripts/exterior.gd`, `scripts/hud.gd`, `scripts/conversation.gd` | İlk zil, kâğıttaki imza, üç yanıt ve cam kenarı kuralı v0.0.7’de oynanabilir. |
+| II02 | `scripts/chapter_painter.gd`, `scripts/figure.gd`, `scripts/journal.gd` | İlk pas, gol, oturma, maçı atlama ve ritmi kopyalama v0.0.7’de oynanabilir. |
+| II03–II07 | Sırada | Sınıf maketi, çizim ve harita, çocukluk evi, yeşil, müzik şeridi ve salon |
 | III01–III07 | Yok | İki hastane gecesini ayıran ipuçları, gölge, kırmızı, Noah, sarı, peron ve 0317 |
 | IV01–IV07 | Yok | Göl, sinema, arşiv, mor, köprüde üç rota ve korunmuş karar kaydı |
 | V01–V03 | Yok | Değişen sokak, açık kafe, oda ve ikinci karar kaydı |
@@ -27,7 +29,8 @@ Mevcut `scripts/player.gd`, `scripts/hud.gd`, `scripts/save_system.gd` ve `scrip
 - Çekmece açıldığında ev anahtarı ve bilet birlikte kaydedilir. Salıncak anısı bittiğinde isim ve mavi odak da tek işlemde kaydedilir. Salıncak anısının tekrarında eşya ve anı sayıları değişmez.
 - Kediye mama vermek için paketi bırakıp geri çekilmek gerekir. Kedi güveni, bankı onarma, sulama ve ortak çay ayrı olaylardır. İkisi günlükte park çizimini, dördü isteğe bağlı kahve sohbetini açar. Mara’ya yardımı ertelemek mümkündür. Tahtayı tutmayı kabul eden veya hortum halkasını alan oyuncu önce o işi tamamlar.
 - Kulübenin ilk zili kafeden duyulur. Son iki zil oyuncu kulübenin yakınındayken sayılır. Normal yürüme süresi erken cevap seçeneğini tüketmez. Kulübeyi atlayan oyuncu okul yönünü arızalı anonstan alır.
-- I06 sonunda eski sokak düzeni geri gelir. Oyuncu okulu tekrar inceleyebilir. II01'e geçiş ve sonraki bölümlerin koşulları henüz uygulanmadı.
+- I06 sonunda eski sokak düzeni geri gelir. Çocuk pencerede göründükten sonra okul kapısı açılır. Eski okul kayıtları da aynı kapıya yönelir.
+- II01’de imza ve bilet yanıtı ayrı kaydedilir. Konuşma yarıda kalırsa çocuğa yeniden yaklaşılabilir. II02’de ilk pas hayat etkinliklerine bir kez eklenir. Maçı atlamak tekerlek anısını veya bölüm ilerlemesini engellemez. Sıradaki sahne II03’tür.
 - Eski kayıtların ilk sürümdeki telefon ve parça bilgileri yeni ön koşullara dönüştürülür. Bitmiş birinci bölüm okul eşiğine bağlanır. İsteğe bağlı banka yardım ve sulama kendiliğinden verilmez. Sahne adı, hedef metni veya geçici menü kilidi dosyadan doğrudan yüklenmez.
 - Sesler özgün sentezdir. Telefon, anons ve konuşma metinleri altyazıyla verilir. Seslendirme yapılmadı. Anıların sunumu resimli kareler ve oyun içi hareketlerden oluşur.
 
@@ -38,7 +41,7 @@ Aşağıdaki durumlar belgedeki testlerin tamamı için geçerlidir. Kapsamı so
 | Test | Durum | Kapsam |
 | --- | --- | --- |
 | T01 | Geçti | Erken kapı, küçük anahtar, çekmece, telefon, fotoğraf, başlık ve mesajın günlükte kalması |
-| T02 | Tamamı çalıştırılmadı | Yardımsız rota I06 sonuna kadar geçti. Anons ve mavi odak doğrulandı. II05 ve V01 yok. |
+| T02 | Tamamı çalıştırılmadı | Yardımsız rota II02 sonuna kadar geçti. Anons, mavi odak ve maçı oynamadan tekerlek anısını kazanma doğrulandı. II05 ve V01 yok. |
 | T03 | Tamamı çalıştırılmadı | Sessiz sabit görüntü modunda el izi ve salıncak geçti. III02 gölgesi ve doygunluk ayarı henüz yok. |
 | T04 | Çalıştırılmadı | II03 sınıfı yok. |
 | T05 | Çalıştırılmadı | Noah, sarı ve IV02 doğrulaması yok. |

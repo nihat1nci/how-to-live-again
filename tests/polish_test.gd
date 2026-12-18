@@ -24,7 +24,7 @@ func _check_layout(hud: CanvasLayer) -> void:
 		var prefix_text := "Sen: “" if language else "You: “"
 		_expect(GameManager.t("P03.BOOK").begins_with(prefix_text) and GameManager.t("P03.BOOK").ends_with("”"), "quote the speaker in both languages")
 		for key: String in GameManager.Words.LINES:
-			if not (key.begins_with("P0") or key.begins_with("I0")):
+			if not (key.begins_with("P0") or key.begins_with("I0") or key.begins_with("II0")):
 				continue
 			var line := GameManager.t(key)
 			if line.contains(": “") or line.begins_with("[") or line.begins_with("“") or key in ["P02.BACK", "I04.CALL", "I04.VOICE", "I06.PASS2", "I06.DONE"]:
@@ -214,13 +214,27 @@ func _run() -> void:
 	_expect(room.hud.phone_title.text.ends_with(GameManager.t("HUD.PHONE")) and room.hud.phone_panel.size.y < 180, "compact localized message and sender")
 	_expect(room.hud.phone_message.text == GameManager.t("P03.PHONE"), "phone follows language")
 	room.hud._advance_phone_message()
-	room.hud.ask("I02.ASK", "I02.WHERE", "I02.BUS", func(_answer): pass)
+	room.hud.ask("I01.CAT", "I01.FEED", "I01.WAIT", func(_answer): pass)
 	var panel: Panel = room.hud.choice_panel
 	_expect(panel.position.y > 395 and panel.get_rect().end.y <= 530 and panel.size.x < 500, "Turkish choice stays near lower edge")
 	GameManager.set_preferences(0, false)
 	_expect(panel.position.y > 395 and panel.get_rect().end.y <= 530 and panel.size.x < 500, "English choice stays near lower edge")
-	_expect(room.hud.choice_one.text == GameManager.t("I02.WHERE") and room.hud.choice_two.text == GameManager.t("I02.BUS"), "choices follow language")
+	_expect(room.hud.choice_one.text == GameManager.t("I01.FEED") and room.hud.choice_two.text == GameManager.t("I01.WAIT"), "choices follow language")
 	room.hud._on_choice_one_pressed()
+	room.hud.say(["I02.GREET", "I02.EARLY"])
+	var stage: Control = room.hud.conversation
+	_expect(stage.visible and stage.partner == "stranger" and stage.speaking_side == 0, "player opens face-to-face conversation")
+	room.hud.advance_dialogue()
+	_expect(stage.speaking_side == 1 and stage.speaker == "Stranger" and not room.hud.dialogue_label.text.begins_with("Stranger"), "portrait and caption change together")
+	GameManager.set_preferences(1, true)
+	_expect(stage.speaker == "Yabancı" and room.hud.dialogue_label.text.begins_with("Bu sefer"), "line keeps its speaker on language switch")
+	room.hud.advance_dialogue()
+	_expect(not stage.visible, "restore the scene after the last line")
+	room.hud.say(["I05.DREAM", "I05.DAY"])
+	_expect(not stage.visible, "anonymous café memory does not reveal a face")
+	room.hud.advance_dialogue()
+	room.hud.advance_dialogue()
+	GameManager.set_preferences(0, false)
 	_expect(SaveSystem.save_manual(3, Vector2(580, 396)) and SaveSystem.load_game(3), "test blocked position")
 	GameManager.change_scene(GameManager.ROOM)
 	await get_tree().scene_changed

@@ -2,7 +2,8 @@ extends Control
 
 const UI := preload("res://scripts/night_ui.gd")
 const WorldArt := preload("res://scripts/world_art.gd")
-const EXITS := ["ApartmentDoor", "Downstairs", "HallDoor", "ConvenienceStore", "ParkGate", "UnderpassEcho", "ParkExit", "SchoolExit", "ShopExit"]
+const EXITS := ["ApartmentDoor", "Downstairs", "HallDoor", "ConvenienceStore", "ParkGate", "UnderpassEcho", "ParkExit", "SchoolExit", "ShopExit",
+	"SchoolDoor", "FrontDoor", "ClassDoor", "ClassExit", "YardGate", "YardExit"]
 const TARGETS := {
 	"P01.OBJECTIVE": "Television", "P02.OBJECTIVE": "Notebook", "P03.OPEN": "LockedDrawer",
 	"P03.READ": "Phone", "P03.TAKE": "Photograph", "P03.EXIT": "ApartmentDoor",
@@ -11,12 +12,16 @@ const TARGETS := {
 	"I03.SWING": "Swing", "I04.LEAVE_PARK": "ParkExit", "I03.RETURN": "ParkExit", "I04.OBJECTIVE": "ClosedCafe",
 	"I05.NEXT": "Napkin", "I06.CROSS": "UnderpassEcho", "I06.AGAIN": "UnderpassEcho",
 	"I06.FOCUS": "UnderpassEcho", "I06.CLIMB": "UnderpassEcho", "I06.RETURN": "UnderpassEcho",
-	"I06.LOOK": "SchoolWindow",
+	"I06.LOOK": "SchoolWindow", "I06.END": "SchoolDoor", "II01.DOOR": "ClassDoor",
+	"II01.LOOK": "Chalkboard", "II01.READ": "SignedPaper", "II01.TALK": "Schoolboy",
+	"II01.LEAVE": "ClassExit", "II01.OUT": "YardGate", "II02.MEET": "Ball",
+	"II02.TURN": "Ball", "II02.STEP": "WheelMarks", "II02.BACK": "YardExit",
 }
 const ANCHORS := {
 	"Phone": Vector2(743, 569), "ApartmentDoor": Vector2(1225, 389), "Notebook": Vector2(633, 380),
 	"LockedDrawer": Vector2(296, 175), "Photograph": Vector2(530, 384), "Television": Vector2(780, 181),
 	"SchoolWindow": Vector2(565, 227), "Board": Vector2(480, 344), "Beds": Vector2(625, 354),
+	"Chalkboard": Vector2(460, 186), "SignedPaper": Vector2(801, 302), "WheelMarks": Vector2(675, 305),
 	"ConvenienceStore": Vector2(486, 433), "Payphone": Vector2(296, 419),
 	"Napkin": Vector2(1401, 414), "ClosedCafe": Vector2(1319, 414),
 }

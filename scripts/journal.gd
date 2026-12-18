@@ -7,6 +7,7 @@ const NOTES := {
 	"P03.PHONE": "P03.PHONE", "I01.BOARD": "J.POSTER", "I01.FEED_CAT": "I01.FED",
 	"I02.WARN": "I02.WARN", "I03.MARA": "J.MARA", "I04.SWING.FIRST": "J.SWING",
 	"I05.CAFE": "J.CAFE", "I06.PASS2": "I06.PASS2", "I06.STAIRS": "J.STEPS", "I06.CHILD": "I06.CHILD",
+	"II01.PAPER": "J.SIGNATURE", "II01.TICKET": "J.SEAT", "II02.PASS": "J.BALL", "II02.WHEEL": "J.WHEEL",
 }
 var entries: Array[String] = []
 var page := 0
@@ -182,3 +183,7 @@ func _sketch() -> void:
 	elif key == "J.SWING":
 		for i in 3:
 			drawing.draw_arc(Vector2(480, 319), 13 + i * 10, 0, TAU, 44, ink, 1.5)
+	elif key == "J.WHEEL":
+		for i in 3:
+			var p := Vector2(369 + i * 83, 285)
+			drawing.draw_line(p, p + Vector2(68 if i == 2 else 20, 0), ink, 3, true)

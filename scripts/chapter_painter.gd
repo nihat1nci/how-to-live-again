@@ -7,8 +7,20 @@ const TABBY := preload("res://assets/art/tabby.png")
 const UI := preload("res://scripts/night_ui.gd")
 const PEOPLE := preload("res://assets/art/people_and_car.png")
 const ENCOUNTERS := preload("res://assets/art/encounters.png")
+const BOY := preload("res://assets/art/schoolboy.png")
+const POSES := [Rect2(180, 6, 273, 613), Rect2(775, 5, 305, 615), Rect2(165, 646, 286, 598)]
+const BALL := Rect2(812, 799, 254, 255)
+const BALL_START := Vector2(445, 374)
+const BALL_PASS := Vector2(327, 440)
+const BALL_GOAL := Vector2(555, 354)
+signal landed
+var rolling := false
+var shooting := false
+var motion := 0.0
+var chalk := UI.font(["Segoe Print", "Comic Sans MS", "DejaVu Serif"], 0, 500)
 var place := "hall"
 var memory := false
+var show_actors := true
 var cat_x := 361.0
 var face := UI.font(["Consolas", "DejaVu Sans Mono"], 1, 700)
 
@@ -62,6 +74,23 @@ func _draw() -> void:
 			else:
 				light(Vector2(504, 34), Vector2(366, 145), Color("#c4f6fc", 0.12))
 		"school": _school()
+		"corridor":
+			_exit(8, 454, "MAP.OUT", true)
+			if GameManager.seen("II01.TICKET"):
+				_boy(Vector2(630, 388), 1, 148)
+				if not GameManager.seen("II02.UPSTAIRS"):
+					_football(Vector2(593, 374))
+			else:
+				light(Vector2(853, 377), Vector2(40, 32), Color("#ffce8d88"))
+		"classroom":
+			var question := GameManager.t("II01.QUESTION").split("\n")
+			for i in question.size():
+				draw_string(chalk, Vector2(279, 168 + i * 34), question[i], HORIZONTAL_ALIGNMENT_CENTER, 365, 21, Color("#e6dfc9e6"))
+			if GameManager.seen("II01.PAPER") and not GameManager.seen("II01.TICKET"):
+				_boy(Vector2(658, 448), 0, 154)
+			elif not GameManager.seen("II01.PAPER"):
+				light(Vector2(804, 302), Vector2(61, 20), Color("#ffda8899"))
+		"yard": _yard()
 
 func _exit(x: int, y: int, key: String, left: bool) -> void:
 	var label := "‹ " + GameManager.t(key) if left else GameManager.t(key) + " ›"
@@ -118,7 +147,8 @@ func _park() -> void:
 			var phase := fposmod(i / 3.0 + (0.0 if GameManager.still_mode else clock * 0.33), 1.0)
 			draw_arc(Vector2.ZERO, 10 + 40 * phase, -0.4, PI + 0.3, 36, Color("#a6e7ff", 0.61 * (1 - phase)), 1.2, true)
 		draw_set_transform(Vector2.ZERO)
-	_mara()
+	if show_actors:
+		_mara()
 
 func _mara() -> void:
 	var feet := Vector2(308, 395)
@@ -130,8 +160,12 @@ func _mara() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 func _school() -> void:
-	_exit(85, 361, "MAP.OUT", true)
+	_exit(2, 441, "MAP.OUT", true)
 	light(Vector2(568, 193), Vector2(187, 133), Color("#ffbe69", 0.27))
+	if GameManager.seen("I06.CHILD"):
+		light(Vector2(153, 294), Vector2(80, 141), Color("#ffc17d44"))
+	if not show_actors or GameManager.seen("II01.BELL"):
+		return
 	var glide := 0.0 if GameManager.still_mode else sin(clock * 1.85) * 3.0
 	# The child sits inside the far room. Repaint the window frame over his arm.
 	draw_texture_rect_region(ENCOUNTERS, Rect2(536 + glide * 0.30, 216, 52, 39), Rect2(843, 29, 630, 465), Color("#ffe6c6ed"))
@@ -140,3 +174,70 @@ func _school() -> void:
 	var ratio := (cell - Vector2(4, 4)) / Vector2(960, 540)
 	for trim: Rect2 in [Rect2(570, 212, 6, 44), Rect2(528, 254, 75, 4)]:
 		draw_texture_rect_region(ART, trim, Rect2(cell + Vector2(2, 2) + trim.position * ratio, trim.size * ratio))
+
+func _boy(feet: Vector2, pose: int, height: float) -> void:
+	if not show_actors:
+		return
+	var source: Rect2 = POSES[pose]
+	var width := height * source.size.x / source.size.y
+	light(feet, Vector2(35, 8), Color("#050c17e9"))
+	draw_texture_rect_region(BOY, Rect2(feet.x - width / 2, feet.y - height, width, height), source, Color("#e7ded4"))
+
+func kick(goal: bool) -> void:
+	if GameManager.still_mode:
+		Sound.play("pass", 0.91 if goal else 1.1)
+		landed.emit()
+		return
+	shooting = goal
+	rolling = true
+	motion = -1
+	var play := create_tween()
+	play.tween_interval(0.14)
+	play.tween_callback(Sound.play.bind("pass", 0.91 if goal else 1.1))
+	play.tween_callback(func(): motion = 0.0)
+	play.tween_property(self, "motion", 1.0, 0.72 if goal else 0.63).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	play.tween_callback(func():
+		rolling = false
+		landed.emit()
+	)
+
+func _football(at: Vector2, lift := 0.0, spin := 0.0) -> void:
+	light(at + Vector2(0, 14), Vector2(22, 6), Color("#040b16dc"))
+	draw_set_transform(at - Vector2(0, lift), spin)
+	draw_texture_rect_region(BOY, Rect2(-15, -15, 30, 30), BALL, Color("#d4d8de"))
+	draw_set_transform(Vector2.ZERO)
+
+func _yard() -> void:
+	var goal: bool = GameManager.state.choices.get("II02.MATCH") == "goal"
+	var done := GameManager.seen("II02.MATCH") and not rolling
+	if goal and (done or motion > 0.74):
+		# Slide the painted leather bag across the step, carrying its contact shadow.
+		var shift := 77.0 if done else 77.0 * smoothstep(0.74, 0.98, motion)
+		var ratio := Vector2(830, 464) / Vector2(960, 540)
+		var patch := Rect2(469, 278, 85, 86)
+		for x in [patch.position.x, patch.position.x + shift]:
+			var sample := patch.position - Vector2(88, 0) if x == patch.position.x else patch.position
+			draw_texture_rect_region(WorldArt.SCHOOL, Rect2(x, patch.position.y, patch.size.x, patch.size.y),
+				Rect2(Vector2(3, 473) + sample * ratio, patch.size * ratio))
+	if rolling and not shooting and motion < 0.7:
+		var pose := Rect2(205, 656, 306, 586) if motion < 0 else Rect2(696, 656, 455, 586)
+		var pivot := 0.43 if motion < 0 else 0.59
+		var width := pose.size.x * 142.0 / pose.size.y
+		light(Vector2(484, 383), Vector2(35, 8), Color("#050c17e9"))
+		draw_texture_rect_region(preload("res://assets/art/football.png"), Rect2(484 - width * pivot, 241, width, 142), pose)
+	elif done:
+		_boy(Vector2(673, 366), 2, 116)
+	else:
+		_boy(Vector2(484, 383), 1, 142)
+	if rolling:
+		var phase := maxf(motion, 0)
+		var p := BALL_PASS.lerp(BALL_GOAL, phase) if shooting else BALL_START.lerp(BALL_PASS, phase)
+		_football(p, absf(sin(phase * PI * 2)) * (1 - phase) * (60 if shooting else 17), phase * (12 if shooting else -8))
+	elif goal:
+		_football(BALL_GOAL)
+	else:
+		_football(BALL_PASS if GameManager.seen("II02.PASS") else BALL_START)
+	if not GameManager.seen("II02.WHEEL"):
+		light(Vector2(663, 306), Vector2(55, 16), Color("#edbf7740"))
+	for x in [635, 646, 657]:
+		draw_line(Vector2(x, 317), Vector2(x + (16 if x == 657 else 5), 316), Color("#eddcbaab"), 1.3, true)

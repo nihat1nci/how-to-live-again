@@ -90,7 +90,7 @@ func _read_save(path: String) -> Dictionary:
 	if data.get("loop_index", 0) != 0 or data.get("ending_id", "") != "":
 		return {}
 	for id in data.seen_events:
-		if not id is String or not (id.begins_with("P0") or id.begins_with("I0")):
+		if not id is String or not (id.begins_with("P0") or id.begins_with("I0") or (id.begins_with("II0") and id in GameManager.NEEDS)):
 			return {}
 	return data
 

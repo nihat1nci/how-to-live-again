@@ -71,8 +71,28 @@ func _run() -> void:
 	_read()
 	if not GameManager.seen("I06.CHILD") or GameManager.life_count() != 0:
 		_fail("optional-free school route")
+	await _walk(0, 160)
+	await _travel("SchoolDoor", "corridor")
+	_read()
+	await _walk(0, 876)
+	await _travel("ClassDoor", "classroom")
+	await _walk(0, 440)
+	_use("Chalkboard")
+	await _walk(0, 803)
+	_use("SignedPaper")
+	await _walk(0, 65)
+	await _travel("ClassExit", "corridor")
+	await _walk(0, 626)
+	await _travel("YardGate", "yard")
+	await _walk(0, 675)
+	_use("WheelMarks")
+	await _walk(0, 167)
+	await _travel("YardExit", "corridor")
+	_read()
+	if not GameManager.seen("II02.UPSTAIRS") or "wheel" not in GameManager.state.memories or GameManager.life_count() != 0:
+		_fail("optional-free schoolyard route")
 	if not failed:
-		print("Walk passed: %d interactions from bed to school" % stops)
+		print("Walk passed: %d interactions from bed through the schoolyard" % stops)
 		_finish()
 
 func _walk(axis: int, target: float) -> void:
@@ -106,7 +126,7 @@ func _key(code: Key) -> void:
 
 func _read() -> void:
 	for i in 50:
-		if failed or not get_tree().current_scene.hud.dialogue_active:
+		if failed or not get_tree().current_scene or not get_tree().current_scene.hud.dialogue_active:
 			return
 		if get_tree().current_scene.hud.choice_active and GameManager.seen("I03.MARA"):
 			# Choose "Maybe later" on the optional-free route.

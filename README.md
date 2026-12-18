@@ -6,7 +6,14 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 
 ## Current build
 
-[`v0.0.6`](https://github.com/nihat1nci/how-to-live-again/tree/v0.0.6) covers the Prologue and Chapter I. Start a new game to try the revised clue order. English is the default. The title menu offers Turkish and a still-image mode with instant text.
+**v0.0.7 · Chapter II preview** includes the Prologue, Chapter I and the first two scenes of *Forgotten Memories*. Continue a [v0.0.6](https://github.com/nihat1nci/how-to-live-again/tree/v0.0.6) school save or start a new game. English is the default. The title menu offers Turkish and a still-image mode with instant text.
+
+### What's new in v0.0.7
+
+- Both speakers stay in view during conversations and choices. The speaker's name and brighter portrait show whose turn it is. Calls and distant memories keep their original presentation.
+- Read the signed drawing in the classroom. Choose one of three ways to respond to the boy about the train ticket.
+- Play a short match with no timing requirement, sit after one pass, or walk straight to the step. All three paths lead to the same clue. The boy remembers what you did.
+- The school corridor, classroom and courtyard have their own maps and checkpoints. The journal keeps the drawing, window-seat rule and wheel rhythm.
 
 ### What's new in v0.0.6
 
@@ -31,7 +38,9 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 2. Leave through the door on the right. In the hallway, check the noticeboard or take the stairs. The shop and the cat are optional.
 3. Talk to the stranger at the shelter or the park gate. Meet Mara and touch the swing. If you agree to help with the plank or take the hose coupling, finish that task before touching the swing. You can also decline and go straight to the swing.
 4. Use blue focus at the two points on the café glass, moving from left to right. Decide whether to answer the booth, wait or continue on foot.
-5. Cross the underpass twice and compare the sign with its reflection. The current chapter ends at the school window.
+5. Cross the underpass twice and compare the sign with its reflection. Watch the school window and enter through the lit front doors.
+6. Open the last door on the right. Read the board, lift the paper by the window and talk to the boy. Return through the left door and meet him at the corridor window.
+7. In the yard, approach the boy to play or inspect the marks on the low step. Copy the rhythm, then return through the door on the left. The preview ends at the upstairs bell.
 
 ## Controls
 

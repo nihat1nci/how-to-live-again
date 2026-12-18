@@ -27,6 +27,11 @@ The background illustrations and sprite sheets were generated for HOW TO LIVE AG
 | `assets/art/elias.png` | 1254 × 1254 | Standing views, frontal and rear strides, washstand portrait |
 | `assets/art/elias_walk.png` | 1536 × 1024 | Eight side-facing steps, mirrored for leftward motion |
 | `assets/art/encounters.png` | 1536 × 1024 | Stranger and umbrella, child and wooden train |
+| [portraits.png](../assets/art/portraits.png) | 1254 × 1254 | Elias, Mara, the stranger and young Elias. Two busts share the dialogue stage in `conversation.gd`. |
+| [school_days.png](../assets/art/school_days.png) | 1672 × 941 | The corridor, classroom and courtyard share their regions with the minimap. The fourth cell is the station close-up. |
+| [window_seat.png](../assets/art/window_seat.png) | 1672 × 941 | Train drawing on the pupil’s paper. Godot adds the text and signature in the selected language. |
+| [schoolboy.png](../assets/art/schoolboy.png) | 1254 × 1254 | The child holding his train, waiting for a pass, sitting down and a separate ball. |
+| [football.png](../assets/art/football.png) | 1254 × 1254 | Backswing and contact for each player. The planted boots stay anchored while the ball follows its own arc. |
 
 The title illustration depicts the protagonist. In playable scenes, `scripts/figure.gd` selects transparent regions from the character sheets. Godot draws the phone, ripples, cat tracks and school window animation. The child and toy sit behind the original painted window frame. System fonts are resolved at runtime. No third-party font files are bundled.
 

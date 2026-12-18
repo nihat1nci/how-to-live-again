@@ -1,5 +1,22 @@
 # Geliştirme durumu
 
+## 19 Aralık 2026 · v0.0.7 ön izlemesi · Unutulmuş Hatıralar
+
+**II01 · İlk yoklama** ve **II02 · Maçın sonu** oynanabilir. İlk eksik sahne **II03 · Zemini olmayan sınıf**. Önceki sürümün okul kaydından devam edilebilir.
+
+1. Penceredeki çocuğu gördükten sonra okulun ışıklı kapısına git. En soldaki çıkış hâlâ sokağa açılıyor.
+2. Koridorun sağındaki son sınıfa gir. Önce tahtayı oku, ardından pencere kenarındaki kâğıdı kaldır. Üç yanıtta da imza ve cam kenarı kuralı günlüğe geçer. Konuşma yarım kalmışsa sınıftaki çocuğa dön.
+3. Sınıftan soldaki kapıyla çık. Koridor penceresinin önünde bekleyen çocuğun yanından bahçeye geç. İlk pastan sonra şut çekebilir veya oturabilirsin. Süre sınırı yok. Maçı atlamak için doğrudan iki çanta arasındaki basamağa git.
+4. Tekerlek izlerini incele ve okulun kapısından içeri dön. Çocuğun son sözü maça katılıp katılmadığına göre değişir. Üst kattan gelen zille ön izleme biter.
+
+Yüz yüze konuşmalarda iki portre, konuşmacı adı ve yanıt seçenekleri aynı pencerede kalır. Önceki kayıt biçimi korunur. İlk pas gizli etkinlik sayısına yalnız bir kez eklenir. Eşya listesi kayıt dosyasında tutulur. Ayrı envanter ekranı veya görünür puan sayacı eklenmedi.
+
+### Denetim
+
+- Godot 4.8 ile sahne yükleme ve temel akış geçti. İki dilde arayüz ve kayıt testinde 488 kontrol, ilerleme testinde 30, 60 ve 120 FPS’de ayrı ayrı 785 kontrol hatasız geçti. Klavyeyle yataktan II02 sonuna ulaşmak 25 etkileşim sürdü. Bu rotada isteğe bağlı etkinlik sayısı sıfır kaldı.
+- Üç bilet yanıtı, ilk pas sonrası oturma, gol, maçı reddetme ve doğrudan basamağa gitme denendi. İmza sonrası elle kayıt, pas sonrası otomatik kayıt, üçüncü yanıta fareyle tıklama ve duraklatıp dil değiştirme sınandı.
+- Portreler, çizim, sınıf tahtası, pas, şut ve günlük Godot görüntülerinde incelendi. Fiziksel kontrolcüyle tam oynanış ve oyuncu süre ölçümü yapılmadı.
+
 ## 18 Aralık 2026 · v0.0.6 · Hikâye sırası ve sokak döngüleri
 
 Ana hikâye Prolog ve Bölüm I’i kapsıyor. İlk eksik sahne **II01 · İlk yoklama**. Bu sürümde yeni bölüm açılmıyor.
@@ -24,7 +41,7 @@ Ana hikâye Prolog ve Bölüm I’i kapsıyor. İlk eksik sahne **II01 · İlk y
 
 | Sürüm | Sahne ve oynanış | Tamamlanma ölçütü |
 | --- | --- | --- |
-| v0.0.7 | II01–II02 · İlk yoklama ve Maçın sonu | İmzalı kâğıt, çocuğun üç yanıtı ve maçı atlama seçeneği aynı rotada ilerler. |
+| v0.0.7 | II01–II02 · İlk yoklama ve Maçın sonu | Ön izleme hazır. İmzalı kâğıt, üç yanıt ve maçın alternatifleri birlikte sınandı. |
 | v0.0.8 | II03–II04 · Zemini olmayan sınıf ve Haritanın iki sahibi | Sınıf maketi, çift taraflı harita, kitap ve günlük ipuçları kayıtla geri gelir. |
 | v0.0.9 | II05–II07 · Tatil listesi, Noah’ın sol eli ve Kaybeden kahve alır | Yeşil bağlantı, ilk müzik şeridi ve atkı eşleşmesi hastane geçişini hazırlar. |
 | v0.1.0 | Prolog ile ilk iki bölümün birlikte testi | Baştan sona oynanış ve eski kayıtlardan devam doğrulanır. |

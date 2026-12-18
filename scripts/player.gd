@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	_update_prompt()
 
-const LOW_REACH := ["Photograph", "Notebook", "Phone", "LockedDrawer", "Cup", "Plates", "Board", "Cart", "Beds", "Tea", "Checkout", "Car"]
+const LOW_REACH := ["Photograph", "Notebook", "Phone", "LockedDrawer", "Cup", "Plates", "Board", "Cart", "Beds", "Tea", "Checkout", "Car", "SignedPaper", "WheelMarks"]
 const HIGH_REACH := ["ApartmentDoor", "Television", "Note", "Mirror", "Refrigerator", "Calendar", "Radio", "Noticeboard", "Payphone", "Swing", "ClosedCafe", "Napkin"]
 
 func play_interaction_animation(item: Interactable) -> void:

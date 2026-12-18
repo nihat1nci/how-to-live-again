@@ -8,6 +8,7 @@ const CLIPS := {
 	"buzz": 0.29, "latch": 0.53, "handle": 0.43, "door": 0.56,
 	"static": 0.28, "echo": 0.28, "wood_0": 0.205, "wood_1": 0.205,
 	"wet_0": 0.20, "wet_1": 0.20,
+	"school_bell": 0.17, "pass": 0.33, "wheel": 0.31,
 }
 
 var settings_path := "user://htla_audio.cfg"

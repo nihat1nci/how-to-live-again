@@ -175,6 +175,24 @@ def story_cues():
     write("ring", ring * (0.66 + 0.29 * np.sin(TAU * 23 * t)) * env(t, 0.009, 0.29))
 
 
+def school_cues():
+    t = time(1.6)
+    bell = sum(gain * np.sin(TAU * hz * t) for hz, gain in
+               [(523, 1), (528, .38), (1031, .3), (1422, .16)])
+    write("school_bell", bell * env(t, .008, .42))
+    t = time(.32)
+    write("pass", np.sin(TAU * (122 * t - 88 * t ** 2)) * env(t, .003, .055)
+          + .23 * noise(t, 200, 1200) * env(t, .003, .032))
+    t = time(1.55)
+    track = np.zeros_like(t)
+    for start in [0, .23, .59]:
+        u = np.maximum(t - start, 0)
+        track += np.sin(TAU * 392 * u) * env(u, .002, .035)
+        track += noise(t, 400, 1650) * env(u, .002, .022) * .45
+    track += noise(t, 170, 720) * env(np.maximum(t - .59, 0), .05, .29) * .36
+    write("wheel", track)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     nocturne()
@@ -182,3 +200,4 @@ if __name__ == "__main__":
     rain(False)
     effects()
     story_cues()
+    school_cues()

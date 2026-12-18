@@ -8,6 +8,8 @@ const CROSSING := preload("res://assets/art/crossing.png")
 const LOST := preload("res://assets/art/lost.png")
 const PASSAGE := preload("res://assets/art/passage.png")
 const ART := preload("res://assets/art/chapter_one.png")
+const SCHOOL := preload("res://assets/art/school_days.png")
+const SCHOOL_CELLS := {"corridor": Vector2.ZERO, "classroom": Vector2.RIGHT, "yard": Vector2.DOWN}
 const GARDEN := preload("res://assets/art/garden.png")
 const CARS := preload("res://assets/art/people_and_car.png")
 const RUST := preload("res://assets/art/overgrown.png")
@@ -25,6 +27,8 @@ static func background(canvas: CanvasItem, place: String, reveal := 0.0) -> void
 		canvas.draw_texture_rect(ROOM if place == "room" else GARDEN, bounds, false)
 	elif place == "street":
 		_street(canvas, bounds, reveal)
+	elif place in SCHOOL_CELLS:
+		canvas.draw_texture_rect_region(SCHOOL, bounds, Rect2(SCHOOL_CELLS[place] * Vector2(836, 470) + Vector2(3, 3), Vector2(830, 464)))
 	elif place in CELLS:
 		var cell := ART.get_size() / 2
 		var region := Rect2(CELLS[place] * cell + Vector2(2, 2), cell - Vector2(4, 4))

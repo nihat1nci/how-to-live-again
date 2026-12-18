@@ -180,6 +180,10 @@ offset_bottom = 100.0
 theme_override_font_sizes/font_size = 11
 focus_neighbor_left = NodePath("../ChoiceOne")
 
+[node name="ChoiceThree" type="Button" parent="ChoicePanel"]
+visible = false
+focus_neighbor_left = NodePath("../ChoiceTwo")
+
 [node name="PauseShade" type="ColorRect" parent="."]
 visible = false
 anchors_preset = 15

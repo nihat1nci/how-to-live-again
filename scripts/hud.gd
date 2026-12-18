@@ -20,6 +20,8 @@ const AudioSettings := preload("res://scripts/audio_settings.gd")
 @onready var choice_label: Label = $ChoicePanel/ChoiceLabel
 @onready var choice_one: Button = $ChoicePanel/ChoiceOne
 @onready var choice_two: Button = $ChoicePanel/ChoiceTwo
+@onready var choice_three: Button = $ChoicePanel/ChoiceThree
+@onready var buttons: Array[Button] = [choice_one, choice_two, choice_three]
 @onready var phone_panel: Panel = $PhonePanel
 @onready var phone_title: Label = $PhonePanel/PhoneTitle
 @onready var phone_message: Label = $PhonePanel/PhoneMessage
@@ -44,8 +46,14 @@ var hint := Label.new()
 var tip_key := ""
 var tip_seconds := 0.0
 var memory_image := TextureRect.new()
+var handwriting := Label.new()
+var conversation := preload("res://scripts/conversation.gd").new()
+var empty_box := StyleBoxEmpty.new()
+var prose_box: StyleBox
+var choice_box: StyleBox
 
 func memory_frame(index: int) -> void:
+	handwriting.hide()
 	memory_image.visible = index >= 0
 	objective_panel.visible = index < 0 and not GameManager.objective.is_empty()
 	reflection_overlay.visible = index < 0 and GameManager.reflection_active
@@ -56,8 +64,27 @@ func memory_frame(index: int) -> void:
 		image.region = Rect2(Vector2(index % 2, floori(index / 2.0)) * cell + Vector2(2, 2), cell - Vector2(4, 4))
 		memory_image.texture = image
 
+func school_memory(paper: bool) -> void:
+	memory_image.show()
+	reflection_overlay.hide()
+	objective_panel.hide()
+	handwriting.visible = paper
+	if paper:
+		memory_image.texture = preload("res://assets/art/window_seat.png")
+		handwriting.text = GameManager.t("II01.WISH")
+	else:
+		var detail := AtlasTexture.new()
+		detail.atlas = preload("res://assets/art/school_days.png")
+		detail.region = Rect2(839, 473, 830, 464)
+		memory_image.texture = detail
+
 func _ready() -> void:
 	_apply_theme()
+	prose_box = dialogue_panel.get_theme_stylebox("panel")
+	choice_box = choice_panel.get_theme_stylebox("panel")
+	add_child(conversation)
+	move_child(conversation, dialogue_panel.get_index())
+	choice_three.pressed.connect(_select_choice.bind(2))
 	get_viewport().size_changed.connect(_layout)
 	memory_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	memory_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -65,6 +92,18 @@ func _ready() -> void:
 	memory_image.hide()
 	add_child(memory_image)
 	move_child(memory_image, 0)
+	memory_image.add_child(handwriting)
+	handwriting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	handwriting.anchor_left = 0.19
+	handwriting.anchor_right = 0.81
+	handwriting.anchor_top = 0.55
+	handwriting.anchor_bottom = 0.8
+	handwriting.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	handwriting.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	handwriting.add_theme_font_override("font", UI.font(["Segoe Print", "Comic Sans MS", "DejaVu Serif"]))
+	handwriting.add_theme_font_size_override("font_size", 19)
+	handwriting.add_theme_color_override("font_color", Color("#44322d"))
+	handwriting.hide()
 	$ChoicePanel/ChoiceHint.text = "←   /   →      E"
 	notes_button.name = "JournalButton"
 	notes_button.focus_mode = Control.FOCUS_NONE
@@ -119,6 +158,8 @@ func _ready() -> void:
 	_on_objective_changed(GameManager.objective)
 
 func _translate(refresh := true) -> void:
+	if handwriting.visible:
+		handwriting.text = GameManager.t("II01.WISH")
 	$ObjectivePanel/ObjectiveTitle.text = GameManager.t("HUD.GOAL")
 	$ReflectionOverlay/ModeLabel.text = GameManager.t("HUD.BLUE")
 	phone_continue.text = GameManager.t("HUD.CLICK")
@@ -145,10 +186,10 @@ func _translate(refresh := true) -> void:
 
 func _refresh_conversation() -> void:
 	# Keep the same line and callbacks when changing language during a pause.
-	if choice_active and choice_keys.size() == 3:
-		choice_label.text = GameManager.t(choice_keys[0])
-		choice_one.text = GameManager.t(choice_keys[1])
-		choice_two.text = GameManager.t(choice_keys[2])
+	if choice_active and not choice_keys.is_empty():
+		choice_label.text = conversation.line(GameManager.t(choice_keys[0]), true)
+		for i in choice_keys.size() - 1:
+			buttons[i].text = GameManager.t(choice_keys[i + 1])
 	elif phone_active and not phone_key.is_empty():
 		phone_title.text = "03:17  ·  " + GameManager.t("HUD.PHONE")
 		phone_message.text = GameManager.t(phone_key)
@@ -156,7 +197,7 @@ func _refresh_conversation() -> void:
 		phone_message.visible_characters = -1
 	elif story_keys.size() > dialogue_queue.size():
 		var at := story_keys.size() - dialogue_queue.size() - 1
-		dialogue_label.text = GameManager.t(story_keys[at])
+		dialogue_label.text = conversation.line(GameManager.t(story_keys[at]))
 		for i in dialogue_queue.size():
 			dialogue_queue[i] = GameManager.t(story_keys[at + i + 1])
 		typewriter_progress = dialogue_label.text.length()
@@ -211,6 +252,7 @@ func _apply_theme() -> void:
 	choice_label.add_theme_font_size_override("font_size", 16)
 	choice_one.add_theme_font_size_override("font_size", 13)
 	choice_two.add_theme_font_size_override("font_size", 13)
+	choice_three.add_theme_font_size_override("font_size", 13)
 	$ChoicePanel/ChoiceHint.add_theme_font_size_override("font_size", 9)
 
 func show_tip(key: String, seconds := 5.5) -> void:
@@ -260,6 +302,12 @@ func _layout() -> void:
 	dialogue_panel.position = Vector2(roundf((viewport.x - dialogue_panel.size.x) / 2.0), viewport.y - dialogue_panel.size.y - 22)
 	dialogue_label.size = lines
 	dialogue_label.position = Vector2(19, 11)
+	if conversation.visible and not choice_active:
+		var width := minf(690, viewport.x * 0.81) - 50
+		lines = _measure(dialogue_label, width, width)
+		conversation.layout(viewport, dialogue_panel, lines.y + 70)
+		dialogue_label.position = Vector2(25, 38 if not conversation.speaker.is_empty() else 22)
+		dialogue_label.size = lines
 	continue_label.position = Vector2(dialogue_panel.size.x - 225, dialogue_panel.size.y - 22)
 	continue_label.size = Vector2(209, 16)
 	minimap.position = Vector2(15 if home else viewport.x - minimap.size.x - 15, 13)
@@ -287,20 +335,38 @@ func _layout_phone(viewport: Vector2) -> void:
 	phone_continue.size = Vector2(message.x, 16)
 
 func _layout_choices(viewport: Vector2) -> void:
+	if conversation.visible:
+		var width := minf(690, viewport.x * 0.81) - 50
+		var text_size := _measure(choice_label, width, width)
+		conversation.layout(viewport, choice_panel, text_size.y + 101)
+		choice_label.position = Vector2(25, 35)
+		choice_label.size = text_size
+		$ChoicePanel/ChoiceHint.add_theme_font_size_override("font_size", 11)
+		$ChoicePanel/ChoiceHint.position = Vector2(width - 90, 13)
+		$ChoicePanel/ChoiceHint.size = Vector2(100, 20)
+		_layout_buttons(25, choice_panel.size.y - 48, width)
+		return
 	var content := _measure(choice_label, 354, minf(422, viewport.x * 0.46))
-	var column := ceilf((content.x - 10.0) / 2.0)
-	column = maxf(column, maxf(choice_one.get_minimum_size().x, choice_two.get_minimum_size().x))
-	var inner := column * 2.0 + 10
+	$ChoicePanel/ChoiceHint.add_theme_font_size_override("font_size", 9)
+	var count := 3 if choice_three.visible else 2
+	var column := ceilf((content.x + 10) / count) - 10
+	for i in count:
+		column = maxf(column, buttons[i].get_minimum_size().x)
+	var inner := (column + 10) * count - 10
 	choice_panel.size = Vector2(inner + 28, content.y + 71)
 	choice_panel.position = Vector2(roundf((viewport.x - choice_panel.size.x) * 0.5), viewport.y - choice_panel.size.y - 18)
 	choice_label.size = Vector2(inner, content.y)
 	choice_label.position = Vector2(14, 7)
 	$ChoicePanel/ChoiceHint.position = Vector2(14, content.y + 8)
 	$ChoicePanel/ChoiceHint.size = Vector2(inner, 14)
-	choice_one.size = Vector2(column, 32)
-	choice_two.size = choice_one.size
-	choice_one.position = Vector2(14, content.y + 27)
-	choice_two.position = choice_one.position + Vector2(column + 10, 0)
+	_layout_buttons(14, content.y + 27, inner)
+
+func _layout_buttons(x: float, y: float, width: float) -> void:
+	var count := 3 if choice_three.visible else 2
+	var stride := (width + 10) / count
+	for i in count:
+		buttons[i].size = Vector2(stride - 10, 32)
+		buttons[i].position = Vector2(x + stride * i, y)
 
 func _process(delta: float) -> void:
 	var free_roam := not GameManager.dialogue_active and not GameManager.paused
@@ -312,6 +378,7 @@ func _process(delta: float) -> void:
 	hint.visible = free_roam and tip_seconds > 0
 	notes_button.visible = free_roam
 	minimap.visible = free_roam and GameManager.minimap_enabled
+	objective_panel.visible = not conversation.visible and not memory_image.visible and not GameManager.objective.is_empty()
 	$ReflectionOverlay/ModeLabel.visible = not GameManager.minimap_enabled
 	notes_button.modulate = Color.WHITE if GameManager.minimap_enabled else Color("#ffe4ba")
 	if not dialogue_active or GameManager.paused or choice_active:
@@ -336,10 +403,15 @@ func say(keys: Array, after := Callable(), can_skip := false) -> void:
 	continue_label.text = GameManager.t("HUD.SKIP" if can_skip else "HUD.NEXT")
 	show_dialogue(lines, keys)
 
-func ask(question: String, first: String, second: String, after: Callable) -> void:
+func ask(question: String, first: String, second: String, after: Callable, third := "") -> void:
 	choice_selected.connect(after, CONNECT_ONE_SHOT)
-	show_choices(GameManager.t(question), [GameManager.t(first), GameManager.t(second)])
+	var options := [GameManager.t(first), GameManager.t(second)]
+	if not third.is_empty():
+		options.append(GameManager.t(third))
+	show_choices(GameManager.t(question), options, question)
 	choice_keys = [question, first, second]
+	if not third.is_empty():
+		choice_keys.append(third)
 
 func _close_notes() -> void:
 	journal.hide()
@@ -404,16 +476,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		Sound.update_mix()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact") and dialogue_active and not GameManager.paused:
+		# The final reply can replace the scene and detach this canvas immediately.
+		get_viewport().set_input_as_handled()
 		if phone_active:
 			_advance_phone_message()
-			get_viewport().set_input_as_handled()
 			return
 		if choice_active:
-			_select_choice(1 if choice_two.has_focus() else 0)
-			get_viewport().set_input_as_handled()
+			_select_choice(2 if choice_three.has_focus() else (1 if choice_two.has_focus() else 0))
 			return
 		_advance_dialogue_input()
-		get_viewport().set_input_as_handled()
 
 func _on_objective_changed(value: String) -> void:
 	objective_label.text = value
@@ -422,6 +493,8 @@ func _on_objective_changed(value: String) -> void:
 
 func show_dialogue(lines: Array, keys := []) -> void:
 	story_keys = keys.duplicate()
+	conversation.begin(keys)
+	dialogue_panel.add_theme_stylebox_override("panel", empty_box if conversation.visible else prose_box)
 	phone_active = false
 	phone_panel.visible = false
 	choice_active = false
@@ -432,10 +505,15 @@ func show_dialogue(lines: Array, keys := []) -> void:
 	dialogue_active = not dialogue_queue.is_empty()
 	GameManager.dialogue_active = dialogue_active
 	if not dialogue_active:
+		conversation.hide()
 		dialogue_panel.visible = false
 		dialogue_finished.emit()
 		return
 	dialogue_panel.visible = true
+	if conversation.visible or GameManager.still_mode:
+		dialogue_panel.scale = Vector2.ONE
+		_show_next_line()
+		return
 	dialogue_panel.scale = Vector2(0.985, 0.985)
 	var entrance := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	entrance.tween_property(dialogue_panel, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -447,10 +525,11 @@ func _show_next_line() -> void:
 		dialogue_active = false
 		GameManager.dialogue_active = false
 		dialogue_panel.visible = false
+		conversation.hide()
 		dialogue_finished.emit()
 		return
 	dialogue_label.visible_characters = -1
-	dialogue_label.text = dialogue_queue.pop_front()
+	dialogue_label.text = conversation.line(dialogue_queue.pop_front())
 	_layout()
 	line_shown.emit(dialogue_queue.size())
 	dialogue_label.visible_characters = -1 if GameManager.still_mode else 0
@@ -473,6 +552,7 @@ func show_story_phone(key: String) -> void:
 	phone_key = key
 
 func show_phone_message(sender: String, message: String) -> void:
+	conversation.hide()
 	phone_key = ""
 	dialogue_queue.clear()
 	choice_active = false
@@ -511,21 +591,26 @@ func _on_phone_panel_gui_input(event: InputEvent) -> void:
 
 func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and dialogue_active and not phone_active and not choice_active and not GameManager.paused:
-		_advance_dialogue_input()
 		get_viewport().set_input_as_handled()
+		_advance_dialogue_input()
 
-func show_choices(question: String, choices: Array) -> void:
+func show_choices(question: String, choices: Array, question_key := "") -> void:
 	choice_keys.clear()
-	if choices.size() != 2:
-		push_error("The current choice panel requires exactly two choices.")
+	if choices.size() not in [2, 3]:
+		push_error("The choice panel requires two or three choices.")
 		return
+	conversation.begin([question_key] if not question_key.is_empty() else [])
+	choice_panel.add_theme_stylebox_override("panel", empty_box if conversation.visible else choice_box)
+	choice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if conversation.visible else HORIZONTAL_ALIGNMENT_CENTER
 	choice_active = true
 	phone_active = false
 	dialogue_active = true
 	GameManager.dialogue_active = true
-	choice_label.text = question
-	choice_one.text = choices[0]
-	choice_two.text = choices[1]
+	choice_label.text = conversation.line(question, true)
+	choice_three.visible = choices.size() == 3
+	choice_two.focus_neighbor_right = NodePath("../ChoiceThree") if choice_three.visible else NodePath("../ChoiceTwo")
+	for i in choices.size():
+		buttons[i].text = choices[i]
 	_layout_choices(get_viewport().get_visible_rect().size)
 	choice_panel.visible = true
 	choice_one.grab_focus()
@@ -537,10 +622,13 @@ func _on_choice_two_pressed() -> void:
 	_select_choice(1)
 
 func _select_choice(choice_index: int) -> void:
+	if not choice_active or GameManager.paused or not buttons[choice_index].visible:
+		return
 	choice_active = false
 	dialogue_active = false
 	GameManager.dialogue_active = false
 	choice_panel.visible = false
+	conversation.hide()
 	choice_selected.emit(choice_index)
 
 func toggle_pause() -> void:
