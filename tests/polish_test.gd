@@ -21,6 +21,8 @@ func _check_layout(hud: CanvasLayer) -> void:
 	var previous := GameManager.language
 	for language in [0, 1]:
 		GameManager.language = language
+		_expect(GameManager.t("INK.TICKET") == ["FRIDAY — PLATFORM 4", "CUMA — PERON 4"][language], "printed ticket is not a speaker")
+		_expect(GameManager.t("INK.LIST").split("|").size() == 8 and GameManager.t("INK.STRIP").split("|").size() == 4, "all seven wishes and four music windows are present")
 		var prefix_text := "Sen: “" if language else "You: “"
 		_expect(GameManager.t("P03.BOOK").begins_with(prefix_text) and GameManager.t("P03.BOOK").ends_with("”"), "quote the speaker in both languages")
 		for key: String in GameManager.Words.LINES:

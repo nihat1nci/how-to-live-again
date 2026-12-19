@@ -31,6 +31,19 @@ The background illustrations and sprite sheets were generated for HOW TO LIVE AG
 | [school_days.png](../assets/art/school_days.png) | 1672 × 941 | The corridor, classroom and courtyard share their regions with the minimap. The fourth cell is the station close-up. |
 | [window_seat.png](../assets/art/window_seat.png) | 1672 × 941 | Train drawing on the pupil’s paper. Godot adds the text and signature in the selected language. |
 | [schoolboy.png](../assets/art/schoolboy.png) | 1254 × 1254 | The child holding his train, waiting for a pass, sitting down and a separate ball. |
+| [corridor_boy.png](../assets/art/corridor_boy.png) | 1254 × 1254 | Two relaxed poses at the corridor window. He holds the ball before the game and leaves it in the yard afterwards. Both poses turn towards the player. |
+| [school_wing.png](../assets/art/school_wing.png) | 1671 × 941 | Restored floor, library, childhood street and the teacher's memory. |
+| [school_echoes.png](../assets/art/school_echoes.png) | 1670 × 941 | Missing floor and the open rear door. The map shares the world drawing code. |
+| [class_memory.png](../assets/art/class_memory.png) | 1182 × 1330 | Photograph and tabletop model. Godot prints the localized text on the cup before mirroring the photo. |
+| [class_pieces.png](../assets/art/class_pieces.png) | 1254 × 1254 | Window, teacher's desk, back desk with plant and the model by the threshold. |
+| [paper_routes.png](../assets/art/paper_routes.png) | 1672 × 941 | Two street drawings and both sides of the map. Godot draws the two signatures and three waves. |
+| [childhood.png](../assets/art/childhood.png) | 1672 × 941 | Kitchen, bedroom and balcony before interaction. |
+| [childhood_open.png](../assets/art/childhood_open.png) | 1672 × 941 | Recovered note, open window, connected vines and gate. |
+| [piano_room.png](../assets/art/piano_room.png) | 1672 × 941 | Four arcade states share the same framing. The seated characters are painted into their seats. |
+| [arcade_cast.png](../assets/art/arcade_cast.png) | 1254 × 1254 | Upper row supplies Noah and Nora's conversation portraits. |
+| [small_things.png](../assets/art/small_things.png) | 1671 × 941 | Breakfast note, childhood list, forked shoot and hospital window. |
+| [friday.png](../assets/art/friday.png) | 1672 × 941 | Piano, racing memory, restored photo and Friday tickets. |
+| [keepsakes.png](../assets/art/keepsakes.png) | 1672 × 941 | Piano bench, blank strip, damaged photo shared with the Prologue and ticket. Godot draws the four symbols and localized platform details. |
 | [football.png](../assets/art/football.png) | 1254 × 1254 | Backswing and contact for each player. The planted boots stay anchored while the ball follows its own arc. |
 
 The title illustration depicts the protagonist. In playable scenes, `scripts/figure.gd` selects transparent regions from the character sheets. Godot draws the phone, ripples, cat tracks and school window animation. The child and toy sit behind the original painted window frame. System fonts are resolved at runtime. No third-party font files are bundled.

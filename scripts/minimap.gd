@@ -3,7 +3,9 @@ extends Control
 const UI := preload("res://scripts/night_ui.gd")
 const WorldArt := preload("res://scripts/world_art.gd")
 const EXITS := ["ApartmentDoor", "Downstairs", "HallDoor", "ConvenienceStore", "ParkGate", "UnderpassEcho", "ParkExit", "SchoolExit", "ShopExit",
-	"SchoolDoor", "FrontDoor", "ClassDoor", "ClassExit", "YardGate", "YardExit"]
+	"SchoolDoor", "FrontDoor", "ClassDoor", "ClassExit", "YardGate", "YardExit",
+	"Upstairs", "Landing", "BackStairs", "LibraryStairs", "HomeDoor", "LibraryDoor", "BedroomDoor", "KitchenDoor",
+	"BalconyDoor", "BedroomReturn", "Courtyard", "ArcadeExit"]
 const TARGETS := {
 	"P01.OBJECTIVE": "Television", "P02.OBJECTIVE": "Notebook", "P03.OPEN": "LockedDrawer",
 	"P03.READ": "Phone", "P03.TAKE": "Photograph", "P03.EXIT": "ApartmentDoor",
@@ -16,12 +18,24 @@ const TARGETS := {
 	"II01.LOOK": "Chalkboard", "II01.READ": "SignedPaper", "II01.TALK": "Schoolboy",
 	"II01.LEAVE": "ClassExit", "II01.OUT": "YardGate", "II02.MEET": "Ball",
 	"II02.TURN": "Ball", "II02.STEP": "WheelMarks", "II02.BACK": "YardExit",
+	"II02.END": "Upstairs", "II03.PHOTO": "ClassPhoto", "II03.MODEL": "ClassModel",
+	"II03.DRAWING": "CityDrawing", "II03.DOWN": "BackStairs", "II04.BOOK": "ReturnBox",
+	"II04.DROP": "ReturnBox", "II04.DOOR": "HomeDoor",
+	"II05.ENTER": "HomeDoor", "II05.ROOM": "BedroomDoor", "II05.DRAWER": "WishList",
+	"II05.LIFT": "Sash", "II05.OUT": "BalconyDoor", "II05.POT": "Shoot",
+	"II05.TIE": "Trellis", "II05.GATE": "Courtyard", "II06.PIANO": "Piano", "II06.PAPER": "Piano",
+	"II07.PLAY": "Racer", "II07.MATCH": "Racer", "II07.FRIDAY": "Racer", "II07.GLASS": "ArcadeWindow",
 }
 const ANCHORS := {
 	"Phone": Vector2(743, 569), "ApartmentDoor": Vector2(1225, 389), "Notebook": Vector2(633, 380),
 	"LockedDrawer": Vector2(296, 175), "Photograph": Vector2(530, 384), "Television": Vector2(780, 181),
 	"SchoolWindow": Vector2(565, 227), "Board": Vector2(480, 344), "Beds": Vector2(625, 354),
 	"Chalkboard": Vector2(460, 186), "SignedPaper": Vector2(801, 302), "WheelMarks": Vector2(675, 305),
+	"ClassPhoto": Vector2(90, 193), "ClassModel": Vector2(232, 376), "CityDrawing": Vector2(748, 163),
+	"Upstairs": Vector2(435, 277), "ReturnBox": Vector2(484, 280), "HomeDoor": Vector2(883, 281),
+	"Breakfast": Vector2(577, 303), "WishList": Vector2(328, 347), "Sash": Vector2(511, 210),
+	"Shoot": Vector2(269, 219), "Trellis": Vector2(746, 223), "Piano": Vector2(641, 271),
+	"Racer": Vector2(225, 210), "ArcadeWindow": Vector2(888, 197),
 	"ConvenienceStore": Vector2(486, 433), "Payphone": Vector2(296, 419),
 	"Napkin": Vector2(1401, 414), "ClosedCafe": Vector2(1319, 414),
 }

@@ -8,6 +8,9 @@ const UI := preload("res://scripts/night_ui.gd")
 const PEOPLE := preload("res://assets/art/people_and_car.png")
 const ENCOUNTERS := preload("res://assets/art/encounters.png")
 const BOY := preload("res://assets/art/schoolboy.png")
+const WAITING_BOY := preload("res://assets/art/corridor_boy.png")
+const WINDOW_FEET := Vector2(630, 393)
+var looking_right := false
 const POSES := [Rect2(180, 6, 273, 613), Rect2(775, 5, 305, 615), Rect2(165, 646, 286, 598)]
 const BALL := Rect2(812, 799, 254, 255)
 const BALL_START := Vector2(445, 374)
@@ -49,7 +52,7 @@ func feed_cat() -> void:
 	walk.tween_callback(func(): feeding = false)
 
 func _draw() -> void:
-	WorldArt.background(self, place)
+	WorldArt.background(self, place, 0.0, show_actors)
 	match place:
 		"park": _park()
 		"hall":
@@ -76,10 +79,10 @@ func _draw() -> void:
 		"school": _school()
 		"corridor":
 			_exit(8, 454, "MAP.OUT", true)
+			if GameManager.seen("II02.UPSTAIRS"):
+				glint(Vector2(465, 267), UI.AMBER)
 			if GameManager.seen("II01.TICKET"):
-				_boy(Vector2(630, 388), 1, 148)
-				if not GameManager.seen("II02.UPSTAIRS"):
-					_football(Vector2(593, 374))
+				_wait_at_window()
 			else:
 				light(Vector2(853, 377), Vector2(40, 32), Color("#ffce8d88"))
 		"classroom":
@@ -91,6 +94,62 @@ func _draw() -> void:
 			elif not GameManager.seen("II01.PAPER"):
 				light(Vector2(804, 302), Vector2(61, 20), Color("#ffda8899"))
 		"yard": _yard()
+		"upper":
+			var blue := GameManager.reflection_active
+			var mirrored := not blue and GameManager.floor_count() < 3
+			draw_set_transform(Vector2(492, 180), 0, Vector2(-1 if mirrored else 1, 1))
+			draw_string(chalk, Vector2(-96, 0), "YARIN" if GameManager.language else "TOMORROW", HORIZONTAL_ALIGNMENT_CENTER, 192, 22, Color("#e6dfc9e6"))
+			draw_set_transform(Vector2.ZERO)
+			if GameManager.floor_count() < 3:
+				for radius in [6, 10]:
+					draw_arc(Vector2(494, 205), radius, 0, TAU, 32, Color("#93d7e394"), 1.2, true)
+				glint(Vector2(230, 372) if GameManager.seen("II03.ALIGN") else Vector2(87, 190), UI.AMBER)
+			elif not GameManager.seen("II03.CITY"):
+				glint(Vector2(747, 161), UI.AMBER)
+			else:
+				glint(Vector2(888, 288), UI.AMBER)
+		"library":
+			glint(Vector2(881, 270) if GameManager.seen("II04.RETURN") else Vector2(485, 258), UI.AMBER)
+		"kitchen":
+			if not GameManager.seen("II05.NOTE"):
+				glint(Vector2(577, 303), UI.AMBER)
+			glint(Vector2(848, 284), UI.AMBER)
+		"bedroom":
+			if GameManager.seen("II05.WINDOW"):
+				_fork(Vector2(573, 197))
+				glint(Vector2(837, 248), UI.AMBER)
+			elif GameManager.seen("II05.LIST"):
+				glint(Vector2(503, 228), UI.AMBER)
+				if show_actors:
+					_wait_at_window(Vector2(652, 403), 171)
+			else:
+				glint(Vector2(329, 347), UI.AMBER)
+		"balcony":
+			if GameManager.seen("II05.LINK"):
+				glint(Vector2(845, 292), UI.AMBER)
+			else:
+				_fork(Vector2(270, 211))
+				if GameManager.seen("II05.SHOOT"):
+					_fork(Vector2(724, 222))
+		"arcade": _arcade()
+
+func _fork(p: Vector2) -> void:
+	light(p, Vector2(32, 32), Color("#7ef5ad75"))
+	for width in [5, 2]:
+		var ink := Color("#102c26") if width == 5 else Color("#acffd3")
+		for tip in [Vector2(-7, -7), Vector2(7, -7), Vector2(0, 10)]:
+			draw_line(p, p + tip, ink, width, true)
+
+func _arcade() -> void:
+	if GameManager.seen("II07.SECOND"):
+		var strength := 0.18 if GameManager.still_mode else 0.18 + sin(clock * 2.4) * 0.07
+		light(Vector2(886, 275), Vector2(105, 122), Color("#ff5a43", strength))
+		light(Vector2(877, 432), Vector2(105, 35), Color("#f65047", strength))
+		if not GameManager.seen("II07.LIGHTS"): glint(Vector2(897, 209), UI.AMBER)
+	elif GameManager.seen("II06.STRIP"):
+		glint(Vector2(230, 211), UI.AMBER)
+	else:
+		glint(Vector2(729, 241), UI.AMBER)
 
 func _exit(x: int, y: int, key: String, left: bool) -> void:
 	var label := "‹ " + GameManager.t(key) if left else GameManager.t(key) + " ›"
@@ -174,6 +233,23 @@ func _school() -> void:
 	var ratio := (cell - Vector2(4, 4)) / Vector2(960, 540)
 	for trim: Rect2 in [Rect2(570, 212, 6, 44), Rect2(528, 254, 75, 4)]:
 		draw_texture_rect_region(ART, trim, Rect2(cell + Vector2(2, 2) + trim.position * ratio, trim.size * ratio))
+
+func face_visitor(x: float) -> void:
+	# Keep the last direction while the player crosses directly in front of him.
+	var center := 652.0 if place == "bedroom" else WINDOW_FEET.x
+	if absf(x - center) > 26:
+		looking_right = x > center
+
+func _wait_at_window(feet := WINDOW_FEET, height := 148.0) -> void:
+	if not show_actors:
+		return
+	# Both crops are centred between the boots, including when mirrored.
+	var source := Rect2(683 if GameManager.seen("II02.UPSTAIRS") else 100, 28, 440, 1176)
+	var width := height * source.size.x / source.size.y
+	light(feet, Vector2(25, 6), Color("#070d17df"))
+	draw_set_transform(feet, 0, Vector2(-1 if looking_right else 1, 1))
+	draw_texture_rect_region(WAITING_BOY, Rect2(-width / 2, -height, width, height), source, Color("#e3dcd6"))
+	draw_set_transform(Vector2.ZERO)
 
 func _boy(feet: Vector2, pose: int, height: float) -> void:
 	if not show_actors:

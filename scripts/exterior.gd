@@ -4,11 +4,15 @@ const PlayerScene := preload("res://scenes/player.tscn")
 const HUDScene := preload("res://scenes/hud.tscn")
 const Street := preload("res://scripts/pixel_exterior_painter.gd")
 const Places := preload("res://scripts/chapter_painter.gd")
+const WorldArt := preload("res://scripts/world_art.gd")
 const Rain := preload("res://scripts/rain.gd")
 const SPAWNS := {
 	"hall": Vector2(98, 431), "market": Vector2(777, 434),
 	"park": Vector2(188, 447), "school": Vector2(422, 444),
 	"corridor": Vector2(152, 440), "classroom": Vector2(129, 464), "yard": Vector2(175, 434),
+	"upper": Vector2(113, 444), "library": Vector2(167, 450),
+	"kitchen": Vector2(160, 463), "bedroom": Vector2(145, 455),
+	"balcony": Vector2(132, 450), "arcade": Vector2(137, 452),
 }
 const RETURNS := {"market": 488, "park": 1086, "school": 1476, "hall": 116}
 var player: CharacterBody2D
@@ -23,6 +27,7 @@ const SWING_EVENT := "I04.SWING.FIRST"
 var memory := false
 var travelling := false
 var lining_up := false
+var childhood: RefCounted
 
 func _ready() -> void:
 	GameManager.paused = false
@@ -37,6 +42,8 @@ func _ready() -> void:
 	_setup_player(outside)
 	var top := _floor_top() + 12
 	SaveSystem.restore_position(player, Rect2(9, 484, 1583, 185) if place == "street" else Rect2(9, top, 943, 492 - top))
+	if place == "upper":
+		player.position.x = minf(player.position.x, GameManager.floor_edge() - 10)
 	hud = HUDScene.instantiate()
 	add_child(hud)
 	hud.conversation.visibility_changed.connect(_stage_actors)
@@ -49,6 +56,11 @@ func _ready() -> void:
 		"corridor": _corridor()
 		"classroom": _classroom()
 		"yard": _yard()
+		"upper": _upper()
+		"library": _library()
+		"kitchen", "bedroom", "balcony", "arcade":
+			childhood = preload("res://scripts/childhood.gd").new()
+			childhood.setup(self)
 	_refresh()
 
 func _stage_actors() -> void:
@@ -62,6 +74,11 @@ func _stage_actors() -> void:
 func _floor_top() -> int:
 	if place == "street": return 472
 	if place == "classroom": return 431
+	if place == "upper": return 386
+	if place == "library": return 404
+	if place == "kitchen": return 422
+	if place in ["bedroom", "balcony"]: return 398
+	if place == "arcade": return 408
 	return 382 if place in ["park", "school"] else 369
 
 func _setup_world(outside: bool) -> void:
@@ -79,6 +96,8 @@ func _setup_world(outside: bool) -> void:
 	_wall("StreetBoundaryBottom", Rect2(0, bottom, width, 80))
 	_wall("StreetBoundaryLeft", Rect2(-40, 0, 40, 720))
 	_wall("StreetBoundaryRight", Rect2(width, 0, 40, 720))
+	if place == "upper":
+		_wall("Gap", Rect2(GameManager.floor_edge(), 0, 760, 540))
 	if outside:
 		rain = Rain.new()
 		rain.z_index = 25
@@ -109,6 +128,12 @@ func _setup_player(outside: bool) -> void:
 			player.position.x = 848
 		elif place == "corridor" and GameManager.arrival == "yard":
 			player.position.x = 565
+		elif place == "corridor" and GameManager.arrival == "upper":
+			player.position.x = 434
+		elif place == "upper" and GameManager.arrival == "library":
+			player.position.x = 870
+		elif [place, GameManager.arrival] in [["library", "kitchen"], ["kitchen", "bedroom"], ["bedroom", "balcony"], ["balcony", "arcade"]]:
+			player.position.x = 837
 		elif place == "school" and GameManager.arrival == "corridor":
 			player.position.x = 168
 		return
@@ -168,6 +193,20 @@ func _refresh() -> void:
 		"corridor":
 			$ClassDoor.enabled = GameManager.seen("II01.BELL")
 			$YardGate.enabled = GameManager.seen("II01.TICKET")
+			$Upstairs.enabled = GameManager.seen("II02.UPSTAIRS")
+		"upper":
+			$Gap.position.x = GameManager.floor_edge() + 380
+			$ClassModel.enabled = GameManager.seen("II03.ALIGN") and GameManager.floor_count() < 3
+			$ClassPhoto.enabled = GameManager.floor_count() < 3
+			$CityDrawing.enabled = GameManager.seen("II03.LESSON")
+			$BackStairs.enabled = GameManager.seen("II03.CITY")
+		"library":
+			$ReturnBox.enabled = not GameManager.seen("II04.RETURN")
+			$ReturnBox.prompt_text = "ACT.DROP" if GameManager.seen("II04.FRONT") else "ACT.BOOK_MAP"
+			$HomeDoor.enabled = GameManager.seen("II04.RETURN")
+			$HomeDoor.prompt_text = "ACT.HOUSE" if GameManager.seen("II04.HOME") else "ACT.HOME"
+		"kitchen", "bedroom", "balcony", "arcade":
+			childhood.refresh()
 		"classroom":
 			$SignedPaper.enabled = GameManager.seen("II01.BOARD") and not GameManager.seen("II01.PAPER")
 			$Schoolboy.enabled = GameManager.seen("II01.PAPER") and not GameManager.seen("II01.TICKET")
@@ -213,6 +252,8 @@ func _refresh() -> void:
 				hud.show_tip("I04.HINT")
 
 func _process(delta: float) -> void:
+	if place in ["corridor", "bedroom"]:
+		world_painter.face_visitor(player.position.x)
 	if lining_up and not player.dialogue_destination.is_finite():
 		lining_up = false
 		player.facing_direction = Vector2.RIGHT
@@ -596,6 +637,7 @@ func _window_done() -> void:
 	_refresh()
 
 func _corridor() -> void:
+	_zone("Upstairs", 434, 119, "ACT.UP", _go.bind("upper"), 333, 329)
 	_zone("FrontDoor", 69, 133, "ACT.SCHOOL_EXIT", _go.bind("school"), 394, 210)
 	_zone("ClassDoor", 876, 140, "ACT.CLASS", _go.bind("classroom"), 320, 351)
 	_zone("YardGate", 626, 180, "ACT.YARD", _go.bind("yard"), 350, 300)
@@ -706,3 +748,75 @@ func _wheel() -> void:
 func _station() -> void:
 	hud.memory_frame(-1)
 	hud.say(["II02.OURS", "II02.COPY"], _school_beat.bind("II02.WHEEL"))
+
+func _upper() -> void:
+	_zone("Landing", 31, 61, "ACT.HALLWAY", _go.bind("corridor"), 418, 172)
+	_zone("ClassPhoto", 103, 77, "ACT.CLASS_PHOTO", hud.model.open.bind(true), 329, 353)
+	_zone("ClassModel", 207, 121, "ACT.MODEL", hud.model.open.bind(false), 413, 184)
+	_zone("CityDrawing", 743, 166, "ACT.CITY", _drawing, 314, 382)
+	_zone("BackStairs", 892, 117, "ACT.LIBRARY", _go.bind("library"), 341, 326)
+	hud.model.closed.connect(_after_model)
+	if not GameManager.seen("II03.ENTRY"):
+		hud.say(["II03.GAP", "II03.MIRROR"], _school_beat.bind("II03.ENTRY"))
+	else:
+		_after_model()
+
+func _after_model() -> void:
+	_refresh()
+	if GameManager.floor_count() == 3 and not GameManager.seen("II03.LESSON"):
+		hud.illustration(WorldArt.WING, 3)
+		hud.say(["II03.REAL", "II03.NOT_YET", "II03.YET", "II03.GROWN", "II03.CARD"], _end_illustration.bind("II03.LESSON"))
+
+func _end_illustration(id: String) -> void:
+	hud.memory_frame(-1)
+	_school_beat(id)
+
+func _drawing() -> void:
+	hud.illustration(WorldArt.ROUTES, 1)
+	hud.say(["II03.STREET", "II03.ERASED"], _first_draft)
+
+func _first_draft() -> void:
+	hud.illustration(WorldArt.ROUTES, 0)
+	hud.say(["II03.UNDER", "II03.EMPTY", "II03.REVERSE"], _end_illustration.bind("II03.CITY"))
+
+func _library() -> void:
+	_zone("LibraryStairs", 69, 131, "ACT.UP", _go.bind("upper"), 341, 326)
+	_zone("ReturnBox", 483, 176, "ACT.BOOK_MAP", _book, 357, 295)
+	_zone("HomeDoor", 877, 144, "ACT.HOME", _home, 341, 326)
+
+func _book() -> void:
+	if GameManager.seen("II04.FRONT"):
+		hud.ask("II04.RETURN_Q", "II04.RETURN_BOOK", "J.OPEN_MAP", _return_choice)
+	else:
+		hud.say(["II04.TITLE", "II04.FOLD"], _front)
+
+func _front() -> void:
+	hud.illustration(WorldArt.ROUTES, 2)
+	hud.say(["II04.PIER", "II04.GULLS", "II04.CARS", "II04.WAVES", "II04.VOICE", "II04.NAMES", "II04.SOUNDS"], _ask_child)
+
+func _ask_child() -> void:
+	hud.memory_frame(-1)
+	hud.say(["II04.WHERE", "II04.HER_PAGE"], _keep_copy)
+
+func _keep_copy() -> void:
+	_school_beat("II04.FRONT")
+	hud.open_map()
+
+func _return_choice(answer: int) -> void:
+	if answer == 1:
+		hud.open_map()
+		return
+	_school_beat("II04.RETURN")
+	Sound.play("latch")
+	hud.say(["II04.OPEN"])
+
+func _home() -> void:
+	if GameManager.seen("II04.HOME"):
+		_go("kitchen")
+		return
+	hud.illustration(WorldArt.WING, 2)
+	hud.say(["II04.RUG", "II04.STREET"], _enter_house)
+
+func _enter_house() -> void:
+	_end_illustration("II04.HOME")
+	_go("kitchen")

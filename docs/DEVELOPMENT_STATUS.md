@@ -1,5 +1,42 @@
 # Geliştirme durumu
 
+## 19 Aralık 2026 · v0.0.9 · Unutulmuş Hatıralar
+
+**Bölüm II’nin yedi sahnesi oynanabilir.** Öykü II07 sonunda, oyun salonunun camından hastane göründüğünde durur. III01 ve sonrası henüz oynanamaz. Kayıt biçimi sürüm 2 olarak kaldı.
+
+### Oynama sırası
+
+1. v0.0.7’de koridordaki üst kat kapısından ilerle. v0.0.8’in son kaydındaysan kütüphanenin sağındaki kapıdan eve gir.
+2. **II05 · Tatil listesi**. Mutfak masasındaki kahvaltı notunu istersen al. Odada oyuncak trenin altındaki çekmeceyi aç. Çocukla birlikte pencereyi kaldır. Balkonda saksının canlı dalını seç, ipi sağdaki kafese bağla ve avluya çık.
+3. **II06 · Noah’ın sol eli**. Piyanistin yanına otur. Konuşma bitince piyanoyu tekrar incele. Dört çizimi ve tatil listesini günlükten yeniden açabilirsin. Melodinin devamı sonraki bölümlere ait.
+4. **II07 · Kaybeden kahve alır**. Yarış makinesindeki görüntüyle Prolog’da aldığın fotoğrafı karşılaştır. Atkıyı eşleştir, cuma biletini ve iki iletiyi oku. Sağdaki pencereden hastaneye bak.
+
+### Denetim
+
+- Godot 4.8 ile sahne yükleme, temel oynanış ve iki dilde 668 arayüz kontrolü geçti. 30, 60 ve 120 FPS’de ayrı ayrı 1.221 ilerleme kontrolü geçti. Klavye turunda yataktan hastane ışıklarına kadar 43 etkileşim kullanıldı.
+- Eski kütüphane kaydı, kahvaltı kâğıdını atlama, kuru dalı seçip yeniden deneme, iki yeşil uç arasında kaydetme, oturmayı erteleme, müzik şeridini günlükten okuma ve hatalı atkı eşleştirmesinden dönme sınandı.
+- Nora’nın konuşmasında ve iletilerin arasında kayıt yükleme denendi. İkinci iletiden önce hastane açılmadı. Bölüm sonunda mavi ve yeşil açık, kırmızı kapalı kaldı. Döngü sayacı ve final alanı değişmedi.
+- Oyun içi görseller Türkçe ve İngilizce incelendi. Fiziksel oyun kumandasıyla tam tur ve oyuncu süre ölçümü yapılmadı. Seslendirme yerine altyazı, piyano motifi ve uzaktan siren efekti kullanıldı.
+
+## 19 Aralık 2026 · v0.0.8 ön izlemesi · Unutulmuş Hatıralar
+
+**II03 · Zemini olmayan sınıf** ve **II04 · Haritanın iki sahibi** oynanabilir. Koridordaki çocuk Elias’a dönüyor. Maçtan önce topu tutuyor, bahçeden dönünce eli cebinde bekliyor.
+
+1. v0.0.7’de üst kat zilini duyduğun kaydı aç. Koridorun ortasındaki kapıdan yukarı çık.
+2. Kapıya iğnelenen fotoğrafı incele. Fincandaki yazıyı okumak için fotoğrafı çevir. İstersen büyüt.
+3. Pencereyi, öğretmen masasını ve saksılı sırayı istediğin sırayla yerleştir. Yanlışı geri alabilir veya bir parçanın yerini gösterebilirsin. Her doğru hamle kaydedilir.
+4. Öğretmenin anısından sonra tahtanın yanındaki çizimi incele. İki taslağı karşılaştır ve sağdaki merdivenlerden kütüphaneye in.
+5. İade kutusundaki kitabı incele. Haritayı şimdi çevirebilir ya da sonra **Günlük → Harita → Haritayı incele** yoluyla açabilirsin. Kitabı iade edip arka kapıdan dışarı bak.
+
+Ön izleme çocukluk sokağında bitiyor. Sıradaki sahne **II05 · Tatil listesi**. Final seçimi yapılmıyor. Kayıt biçimi sürüm 2 olarak kaldı.
+
+### Denetim
+
+- Godot 4.8’de sahne yükleme ve temel oynanış geçti. İki dilde 538 arayüz ve kayıt kontrolü, 30, 60 ve 120 FPS’de ayrı ayrı 946 ilerleme kontrolü geçti. Son test günlüklerinde motor hatası veya uyarı yok.
+- T04 için üç farklı parça sırası, yanlış hamleyi geri alma, iki parça yerindeyken elle kaydetme ve yükleme, son parçadan sonra yarıda kalan anıya dönme ve imza ödülünün tek olması sınandı.
+- Klavyeyle yataktan çocukluk sokağına kadar 32 etkileşimle gidildi. İsteğe bağlı etkinliklere katılmadan ve haritanın arkasını açmadan ilerlenebildi. Kitabı iade ettikten sonra kayıt yükleyip günlükten eksik sayfayı edinme ve tekrar okuma da geçti.
+- Oyun içi görseller, fare ve klavye kontrol edildi. Fiziksel oyun kumandasıyla tam tur yapılmadı. Diyaloglar ve anılardaki sesler altyazıyla aktarılıyor. Sayfa için iki uzun, bir kısa notadan oluşan bir ses eklendi.
+
 ## 19 Aralık 2026 · v0.0.7 ön izlemesi · Unutulmuş Hatıralar
 
 **II01 · İlk yoklama** ve **II02 · Maçın sonu** oynanabilir. İlk eksik sahne **II03 · Zemini olmayan sınıf**. Önceki sürümün okul kaydından devam edilebilir.
@@ -42,8 +79,8 @@ Ana hikâye Prolog ve Bölüm I’i kapsıyor. İlk eksik sahne **II01 · İlk y
 | Sürüm | Sahne ve oynanış | Tamamlanma ölçütü |
 | --- | --- | --- |
 | v0.0.7 | II01–II02 · İlk yoklama ve Maçın sonu | Ön izleme hazır. İmzalı kâğıt, üç yanıt ve maçın alternatifleri birlikte sınandı. |
-| v0.0.8 | II03–II04 · Zemini olmayan sınıf ve Haritanın iki sahibi | Sınıf maketi, çift taraflı harita, kitap ve günlük ipuçları kayıtla geri gelir. |
-| v0.0.9 | II05–II07 · Tatil listesi, Noah’ın sol eli ve Kaybeden kahve alır | Yeşil bağlantı, ilk müzik şeridi ve atkı eşleşmesi hastane geçişini hazırlar. |
+| v0.0.8 | II03–II04 · Zemini olmayan sınıf ve Haritanın iki sahibi | Ön izleme hazır. Sınıf maketi, çift taraflı harita, kitap ve günlük ipuçları kayıtla geri gelir. |
+| v0.0.9 | II05–II07 · Tatil listesi, Noah’ın sol eli ve Kaybeden kahve alır | Bölüm II tamamlandı. Yeşil bağlantı, ilk müzik şeridi, atkı ve hastane ışıkları sınandı. |
 | v0.1.0 | Prolog ile ilk iki bölümün birlikte testi | Baştan sona oynanış ve eski kayıtlardan devam doğrulanır. |
 | v0.2.0 | Bölüm III · Kaybettiklerimiz | Hastane, Noah, peron ve 03.17 rotaları tamamlanır. |
 | v0.3.0 | Bölüm IV · Geçmişi Serbest Bırakmak | Arşiv ve köprü kararları ayrı ayrı kaydedilir. |

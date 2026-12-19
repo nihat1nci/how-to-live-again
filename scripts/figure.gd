@@ -5,10 +5,14 @@ extends Node2D
 # Match each scene's perspective at its back walk boundary. A bench back is
 # about half an adult, while the market's display fridge is slightly taller.
 const HEIGHTS := {"room": 193.0, "street": 153.0, "hall": 188.0, "market": 229.0, "park": 209.0, "school": 183.0,
-	"corridor": 202.0, "classroom": 210.0, "yard": 187.0}
+	"corridor": 202.0, "classroom": 210.0, "yard": 187.0, "upper": 207.0, "library": 215.0,
+	"kitchen": 264.0, "bedroom": 251.0, "balcony": 259.0, "arcade": 305.0}
 const DEPTH := {"room": Vector2(180, 680), "street": Vector2(484, 668), "hall": Vector2(381, 491),
 	"market": Vector2(381, 491), "park": Vector2(394, 491), "school": Vector2(394, 491),
-	"corridor": Vector2(381, 491), "classroom": Vector2(441, 491), "yard": Vector2(381, 491)}
+	"corridor": Vector2(381, 491), "classroom": Vector2(441, 491), "yard": Vector2(381, 491),
+	"upper": Vector2(398, 491), "library": Vector2(420, 491),
+	"kitchen": Vector2(434, 491), "bedroom": Vector2(410, 491),
+	"balcony": Vector2(410, 491), "arcade": Vector2(420, 491)}
 const ELIAS := preload("res://assets/art/elias.png")
 const REACH := preload("res://assets/art/reach.png")
 const KICKS := preload("res://assets/art/football.png")

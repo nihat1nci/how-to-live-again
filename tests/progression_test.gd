@@ -153,7 +153,11 @@ func _play_route(route: String) -> void:
 	_expect(room.hud.journal.visible and "P03.PHONE" in room.hud.journal.entries, "first message remains in the journal")
 	_action("journal")
 	_expect(not GameManager.is_exit_puzzle_complete() and room.hud.minimap._target() == "Photograph", "message leads to photo")
-	await _use_at(room, "Photograph", Vector2(530, 449))
+	await _at(room, "Photograph", Vector2(530, 449))
+	_interact()
+	_expect(room.hud.memory_image.visible and room.hud.memory_image.texture.atlas == preload("res://assets/art/keepsakes.png") and room.hud.memory_image.texture.region.position.y > 460, "prologue shows the damaged photograph, never the revealed face")
+	_finish_dialogue(room.hud)
+	_expect(not room.hud.memory_image.visible, "put away the photograph before leaving")
 	if explore:
 		await _continue_from_menu()
 		room = get_tree().current_scene
@@ -423,6 +427,204 @@ func _school_route(city: Node, route: int) -> void:
 	city = get_tree().current_scene
 	_expect(city.place == "corridor" and GameManager.objective_id == "II02.END" and GameManager.state.memories.count("wheel") == 1 and GameManager.state.memories.count("signature") == 1, "Chapter II checkpoint restores without replay")
 	_expect(not GameManager.apply_event("II02.PASS") and GameManager.life_count() == lives + int(route != 2), "cannot claim a skipped or duplicate activity")
+	await _wing_route(city, route)
+
+func _wing_route(city: Node, route: int) -> void:
+	_expect(city.hud.minimap._target() == "Upstairs" and not GameManager.can_enter("library"), "old corridor checkpoint leads upstairs")
+	city = await _move_to(city, "Upstairs", Vector2(432, 439), "upper")
+	_finish_dialogue(city.hud)
+	_expect(not GameManager.apply_event("II03.DESK") and not GameManager.apply_event("II03.CITY"), "photo and lesson cannot be skipped")
+	await _walk_into_wall(city.player, Vector2(173, 443), "move_right")
+	_expect(city.player.position.x < 216 and not city.get_node("BackStairs").enabled, "threshold is safe")
+	await _use_at(city, "ClassPhoto", Vector2(98, 435))
+	var model: Control = city.hud.model
+	_click_button(model.assist)
+	_expect(model.zoom and not GameManager.has_item("class_photo"), "enlargement alone cannot solve the photo")
+	_action("reflect")
+	_expect(GameManager.has_item("class_photo") and model.visible, "mirror the letters on the cup")
+	model.close.pressed.emit()
+	await _use_at(city, "ClassModel", Vector2(186, 438))
+	_action("pause")
+	_expect(GameManager.paused and model.visible, "pause remains available in the model")
+	_action("pause")
+	_click_button(model.options[1])
+	_expect(model.wrong == 0 and GameManager.floor_count() == 0, "wrong window does not extend the floor")
+	model.assist.pressed.emit()
+	model.assist.pressed.emit()
+	_expect(model.wrong == -1 and model.hint == 0 and GameManager.floor_count() == 0, "undo and hint never grant a piece")
+	var order: Array = [[0, 3, 4], [4, 0, 3], [3, 4, 0]][route]
+	for i in 2:
+		model.options[order[i]].pressed.emit()
+		_expect(GameManager.floor_count() == i + 1 and model.options[order[i]].disabled, "each accepted piece locks and restores one strip")
+	_expect(SaveSystem.save_manual(4, city.player.position) and SaveSystem.load_game(4), "save and reload two pieces")
+	GameManager.change_scene(CITY)
+	await get_tree().scene_changed
+	city = get_tree().current_scene
+	_expect(SaveSystem.delete_slot(4) and GameManager.floor_count() == 2 and city.get_node("Gap").position.x == 1092, "two restored strips and matching collision")
+	await _use_at(city, "ClassModel", Vector2(184, 440))
+	model = city.hud.model
+	model.options[order[2]].pressed.emit()
+	_expect(GameManager.floor_count() == 3 and not GameManager.can_enter("library"), "drawing required even with all three pieces")
+	if route == 1:
+		await _continue_from_menu()
+		city = get_tree().current_scene
+	else:
+		model.close.pressed.emit()
+	_expect(city.hud.memory_image.visible and not city.hud.conversation.visible, "teacher flashback survives interruption")
+	_finish_dialogue(city.hud)
+	await _use_at(city, "CityDrawing", Vector2(742, 441))
+	_expect(GameManager.seen("II03.CITY") and not GameManager.apply_event("II04.PAGE"), "two drafts unlock only the library")
+	city = await _move_to(city, "BackStairs", Vector2(880, 437), "library")
+	await _blocked(city, "HomeDoor", Vector2(880, 455))
+	await _use_at(city, "ReturnBox", Vector2(485, 446))
+	_expect(GameManager.has_item("map_copy") and city.hud.choice_active and city.hud.signatures.visible, "the map and names precede the optional back")
+	city.hud.buttons[0 if route == 0 else 1].pressed.emit()
+	_finish_dialogue(city.hud)
+	_expect(GameManager.seen("II04.PAGE") == (route == 0), "only inspecting the reading room earns page")
+	await _use_at(city, "ReturnBox", Vector2(485, 446))
+	city.hud.choice_one.pressed.emit()
+	_finish_dialogue(city.hud)
+	_expect(city.get_node("HomeDoor").enabled and not city.get_node("ReturnBox").enabled, "returning the book opens the rear door")
+	if route == 2:
+		# v0.0.8 stored the street view at the library, before a kitchen existed.
+		GameManager.record("II04.HOME")
+		await _continue_from_menu()
+		city = get_tree().current_scene
+		_expect(city.place == "library" and GameManager.objective_id == "II05.ENTER", "old last checkpoint points to the house")
+		city = await _move_to(city, "HomeDoor", Vector2(875, 447), "kitchen")
+	else:
+		await _use_at(city, "HomeDoor", Vector2(875, 447))
+		await get_tree().scene_changed
+		city = get_tree().current_scene
+	_finish_dialogue(city.hud)
+	await _continue_from_menu()
+	city = get_tree().current_scene
+	_expect(GameManager.seen("II04.HOME") and city.place == "kitchen" and not city.hud.dialogue_active, "resume in the house without replaying the call")
+	if route != 2:
+		city.hud.show_notes()
+		var notes: Control = city.hud.journal
+		notes._select(notes.entries.find("J.ROUTE"))
+		if route == 0:
+			_click_button(notes.route)
+		else:
+			_interact()
+		_expect(city.hud.choice_active and not notes.visible, "open the journal map with mouse or keyboard")
+		city.hud.choice_one.pressed.emit()
+		_finish_dialogue(city.hud)
+		_expect(notes.visible and notes.route.visible and GameManager.state.melody_parts.count("page") == 1, "recover or reread the back in the journal")
+		_action("journal")
+	_expect(GameManager.state.memories.count("signature") == 1 and GameManager.state.melody_parts.count("wheel") == 1 and GameManager.state.memories.count("page") == int(route != 2), "no duplicated memories or mandatory page")
+	await _childhood_route(city, route)
+
+func _childhood_route(city: Node, route: int) -> void:
+	var lives := GameManager.life_count()
+	_expect(not GameManager.can_enter("balcony") and not GameManager.apply_event("II06.SEAT"), "no shortcut to the piano")
+	if route == 0:
+		await _use_at(city, "Breakfast", Vector2(570, 457))
+		_expect(not city.get_node("Breakfast").enabled and GameManager.has_item("breakfast_note"), "keep the optional note only once")
+	elif route == 1:
+		city = await _move_to(city, "LibraryDoor", Vector2(110, 456), "library")
+		_expect(GameManager.objective_id == "II05.ENTER", "the previous version's home checkpoint leads back inside")
+		city = await _move_to(city, "HomeDoor", Vector2(882, 451), "kitchen")
+	city = await _move_to(city, "BedroomDoor", Vector2(870, 459), "bedroom")
+	await _blocked(city, "Sash", Vector2(510, 440))
+	await _blocked(city, "BalconyDoor", Vector2(865, 459))
+	await _use_at(city, "WishList", Vector2(294, 441))
+	_expect(GameManager.has_item("holiday_list") and "green" not in GameManager.state.abilities, "the list comes before the sprout")
+	_check_keepsake(city.hud, "J.LIST")
+	await _use_at(city, "Sash", Vector2(503, 447))
+	_expect(GameManager.state.abilities.count("green") == 1 and city.hud.minimap._target() == "BalconyDoor", "green is independent of breakfast")
+	city = await _move_to(city, "BalconyDoor", Vector2(891, 439), "balcony")
+	await _blocked(city, "Trellis", Vector2(708, 458))
+	await _blocked(city, "Courtyard", Vector2(874, 457))
+	await _use_at(city, "Shoot", Vector2(267, 435))
+	city.hud.choice_one.pressed.emit()
+	_finish_dialogue(city.hud)
+	_expect(not GameManager.seen("II05.SHOOT") and not GameManager.can_enter("arcade"), "dry branch can be retried")
+	await _use_at(city, "Shoot", Vector2(267, 435))
+	city.hud.choice_two.pressed.emit()
+	_finish_dialogue(city.hud)
+	await _continue_from_menu()
+	city = get_tree().current_scene
+	_expect(city.hud.minimap._target() == "Trellis" and city.get_node("Trellis").enabled, "load between green endpoints")
+	await _use_at(city, "Trellis", Vector2(711, 436))
+	city = await _move_to(city, "Courtyard", Vector2(883, 437), "arcade")
+	await _blocked(city, "Racer", Vector2(237, 449))
+	await _blocked(city, "ArcadeWindow", Vector2(891, 451))
+	await _use_at(city, "Piano", Vector2(632, 455))
+	_expect(city.hud.conversation.partner == "noah" and city.hud.choice_active, "Noah invites the player to sit")
+	if route == 1:
+		city.hud.choice_two.pressed.emit()
+		_expect(not GameManager.seen("II06.SEAT") and not GameManager.dialogue_active, "sitting can be deferred")
+		await _use_at(city, "Piano", Vector2(638, 445))
+	city.hud.choice_one.pressed.emit()
+	_finish_dialogue(city.hud)
+	_expect(GameManager.seen("II06.SEAT") and not city.get_node("Racer").enabled, "listen before inspecting the strip")
+	await _use_at(city, "Piano", Vector2(636, 454))
+	await _use_at(city, "Piano", Vector2(636, 454))
+	_expect(GameManager.state.inventory.count("music_strip") == 1 and "keys" not in GameManager.state.melody_parts and "cups" not in GameManager.state.melody_parts, "strip does not finish the music")
+	_check_keepsake(city.hud, "J.STRIP")
+	await _use_at(city, "Racer", Vector2(242, 458))
+	_expect(city.hud.ink.comparing and not city.hud.conversation.visible and not GameManager.apply_event("II07.SECOND"), "no face or second message before matching")
+	city.hud.choice_one.pressed.emit()
+	_finish_dialogue(city.hud)
+	_expect(city.hud.choice_active and not GameManager.seen("II07.FACE"), "ink clue allows retry")
+	city.hud.choice_three.pressed.emit()
+	_expect(not GameManager.dialogue_active and GameManager.objective_id == "II07.MATCH", "comparison can be put away")
+	await _use_at(city, "Racer", Vector2(242, 454))
+	_click_button(city.hud.choice_two)
+	if route == 1:
+		for i in 25:
+			if city.hud.conversation.partner == "nora": break
+			_interact()
+		_expect(city.hud.conversation.visible and city.hud.conversation.partner == "nora" and not GameManager.seen("II07.TICKET"), "Nora speaks only after the scarf match")
+		await _continue_from_menu()
+		city = get_tree().current_scene
+		_expect(GameManager.objective_id == "II07.FRIDAY" and city.get_node("Racer").enabled, "unfinished Friday memory resumes at the cabinet")
+		await _at(city, "Racer", Vector2(240, 450))
+		_interact()
+	for i in 40:
+		if city.hud.phone_active: break
+		_interact()
+	_expect(GameManager.seen("II07.FACE") and GameManager.seen("II07.TICKET") and city.hud.phone_key == "II07.FIRST", "face, Friday and first message in order")
+	if route == 0:
+		await _continue_from_menu()
+		city = get_tree().current_scene
+		_expect(city.hud.phone_key == "II07.FIRST", "unread first message survives reload")
+	if city.hud.phone_message.visible_characters == 0:
+		_interact()
+		_expect(city.hud.phone_key == "II07.FIRST", "revealing the text does not dismiss the first message")
+	_interact()
+	_expect(city.hud.phone_key == "II07.SECOND" and not city.get_node("ArcadeWindow").enabled, "second message precedes the siren")
+	await _continue_from_menu()
+	city = get_tree().current_scene
+	_expect(city.hud.phone_key == "II07.SECOND" and GameManager.state.seen_events.count("II07.FIRST") == 1, "resume at second message without repeating the first")
+	_finish_dialogue(city.hud)
+	await _use_at(city, "ArcadeWindow", Vector2(890, 445))
+	await _continue_from_menu()
+	city = get_tree().current_scene
+	_expect(city.place == "arcade" and GameManager.objective_id == "II07.END" and not city.hud.dialogue_active, "end of chapter II restores without replay")
+	_expect(GameManager.has_item("breakfast_note") == (route == 0) and GameManager.life_count() == lives and GameManager.state.abilities == ["blue", "green"], "optional items, no red or premature reward")
+	_expect(GameManager.state.ending_id.is_empty() and GameManager.state.loop_index == 0 and GameManager.state.memories.count("nora_face") == 1, "the hospital light is not an ending")
+
+func _check_keepsake(hud: CanvasLayer, key: String) -> void:
+	hud.show_notes()
+	var notes: Control = hud.journal
+	notes._select(notes.entries.find(key))
+	_interact()
+	_expect(hud.memory_image.visible and not notes.visible, "reopen " + key)
+	_finish_dialogue(hud)
+	_expect(notes.visible and notes.entries[notes.page] == key, "return to " + key)
+	_action("journal")
+
+func _click_button(button: Button) -> void:
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = button.get_global_rect().get_center()
+		click.global_position = click.position
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		get_viewport().push_input(click, true)
 
 func _blue(keyboard: bool) -> void:
 	if keyboard:

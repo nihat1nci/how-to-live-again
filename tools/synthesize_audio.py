@@ -193,6 +193,39 @@ def school_cues():
     write("wheel", track)
 
 
+def page_cue():
+    t = time(2.05)
+    paper = np.random.default_rng(204).standard_normal(len(t))
+    track = np.convolve(paper, np.hanning(22) / 12, "same") * env(t, .045, .13)
+    for start, hz, decay in [(.14, 392, .26), (.83, 440, .26), (1.52, 523, .075)]:
+        u = np.maximum(t - start, 0)
+        track += .34 * np.sin(TAU * hz * u) * env(u, .018, decay)
+    write("page", track)
+
+
+def left_hand():
+    # A bass phrase that starts again without resolving. No timed input.
+    track = np.zeros_like(time(5.1))
+    for start in (0, 2.5):
+        for delay, midi in [(0, 50), (.31, 57), (.65, 53)]:
+            t = time(1.9)
+            phase = TAU * pitch(midi) * t
+            note = sum(gain * np.sin(phase * n) * env(t, .012, .53 / n)
+                       for n, gain in [(1, 1), (2.001, .47), (3.006, .18), (4.02, .07)])
+            i = round((start + delay) * RATE)
+            track[i:i + len(note)] += note
+    write("left_hand", track)
+
+
+def distant_siren():
+    t = time(4.6)
+    hz = 542 - 68 * np.cos(TAU * t / 2.1) - 6 * t
+    phase = TAU * np.cumsum(hz) / RATE
+    tone = np.sin(phase) + .12 * np.sin(phase * 1.995)
+    signal = tone * np.sin(np.pi * t / 4.6) ** 2
+    write("distant_siren", signal + .28 * np.roll(signal, round(.17 * RATE)), peak=.48)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     nocturne()
@@ -201,3 +234,6 @@ if __name__ == "__main__":
     effects()
     story_cues()
     school_cues()
+    page_cue()
+    left_hand()
+    distant_siren()

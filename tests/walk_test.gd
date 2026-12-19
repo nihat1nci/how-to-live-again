@@ -91,8 +91,59 @@ func _run() -> void:
 	_read()
 	if not GameManager.seen("II02.UPSTAIRS") or "wheel" not in GameManager.state.memories or GameManager.life_count() != 0:
 		_fail("optional-free schoolyard route")
+	await _walk(0, 433)
+	await _travel("Upstairs", "upper")
+	_read()
+	await _walk(0, 101)
+	_use("ClassPhoto")
+	_key(KEY_Q)
+	_key(KEY_E) # model
+	_key(KEY_E) # window, left
+	_key(KEY_RIGHT)
+	_key(KEY_E) # teacher, right
+	_key(KEY_E) # plant, back left
+	_key(KEY_E)
+	_read()
+	if not GameManager.seen("II03.LESSON"):
+		_fail("keyboard classroom model")
+	await _walk(0, 748)
+	_use("CityDrawing")
+	await _walk(0, 894)
+	await _travel("BackStairs", "library")
+	await _walk(0, 480)
+	_use("ReturnBox")
+	_use("ReturnBox")
+	await _walk(0, 879)
+	_use("HomeDoor")
+	await get_tree().scene_changed
+	_read()
+	if not GameManager.seen("II04.HOME") or GameManager.seen("II04.PAGE") or GameManager.life_count() != 0:
+		_fail("the book can be returned without the optional back")
+	await _walk(0, 875)
+	await _travel("BedroomDoor", "bedroom")
+	await _walk(0, 300)
+	_use("WishList")
+	await _walk(0, 513)
+	_use("Sash")
+	await _walk(0, 878)
+	await _travel("BalconyDoor", "balcony")
+	await _walk(0, 268)
+	_use("Shoot")
+	await _walk(0, 711)
+	_use("Trellis")
+	await _walk(0, 880)
+	await _travel("Courtyard", "arcade")
+	await _walk(0, 642)
+	_use("Piano")
+	_use("Piano")
+	await _walk(0, 242)
+	_use("Racer")
+	await _walk(0, 884)
+	_use("ArcadeWindow")
+	if not GameManager.seen("II07.LIGHTS") or GameManager.has_item("breakfast_note") or GameManager.life_count() != 0:
+		_fail("optional-free route through Chapter II")
 	if not failed:
-		print("Walk passed: %d interactions from bed through the schoolyard" % stops)
+		print("Walk passed: %d interactions from bed to the hospital lights" % stops)
 		_finish()
 
 func _walk(axis: int, target: float) -> void:
@@ -125,12 +176,14 @@ func _key(code: Key) -> void:
 		get_viewport().push_input(event)
 
 func _read() -> void:
-	for i in 50:
+	for i in 70:
 		if failed or not get_tree().current_scene or not get_tree().current_scene.hud.dialogue_active:
 			return
-		if get_tree().current_scene.hud.choice_active and GameManager.seen("I03.MARA"):
-			# Choose "Maybe later" on the optional-free route.
-			_key(KEY_RIGHT)
+		var hud: CanvasLayer = get_tree().current_scene.hud
+		if hud.choice_active and GameManager.seen("I03.MARA"):
+			# Skip optional activities, but return the library book.
+			if hud.choice_keys[0] not in ["II04.RETURN_Q", "II06.INVITE"]:
+				_key(KEY_RIGHT)
 		_key(KEY_E)
 	_fail("dialogue failed to release controls")
 

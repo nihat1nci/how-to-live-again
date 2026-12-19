@@ -3,11 +3,14 @@ extends Control
 # A visual layer for the existing HUD. The HUD still owns input, callbacks and timing.
 const UI := preload("res://scripts/night_ui.gd")
 const SHEET := preload("res://assets/art/portraits.png")
+const ARCADE := preload("res://assets/art/arcade_cast.png")
 const FACES := {
 	"elias": Rect2(2, 1, 622, 617), "mara": Rect2(630, 6, 621, 612),
 	"stranger": Rect2(2, 629, 621, 605), "child": Rect2(632, 632, 619, 600),
+	"noah": Rect2(9, 1, 614, 617), "nora": Rect2(638, 4, 610, 614),
 }
-const PARTNERS := {"Stranger": "stranger", "Woman": "mara", "Mara": "mara", "Boy": "child", "Young Elias": "child"}
+const PARTNERS := {"Stranger": "stranger", "Woman": "mara", "Mara": "mara", "Boy": "child", "Young Elias": "child",
+	"Noah": "noah", "Nora": "nora"}
 const LISTENING := Color("#9ba9ba")
 var partner := ""
 var speaker := ""
@@ -43,6 +46,8 @@ func begin(keys: Array) -> void:
 			partner = "stranger"
 		elif key == "I03.CHAIN":
 			partner = "mara"
+		elif key.begins_with("II03."):
+			continue # The teacher and child are already pictured in the memory.
 		elif key.begins_with("I02.") or key.begins_with("I03.") or key.begins_with("II0") or key == "I06.CHILD":
 			var actor: String = GameManager.Words.LINES[key][0].get_slice(" — ", 0)
 			partner = PARTNERS.get(actor, "")
@@ -89,10 +94,10 @@ func _draw() -> void:
 		var center := middle + (1 if side else -1) * panel.size.x * 0.25
 		var target := Rect2(center - w / 2, foot - h, w, h)
 		# These two portraits were painted looking right. Turn them toward Elias.
-		if id in ["mara", "child"]:
+		if id in ["mara", "child", "noah"]:
 			target.size.x *= -1
 		var tint := Color.WHITE if speaking_side in [-1, side] else LISTENING
-		draw_texture_rect_region(SHEET, target, source, tint)
+		draw_texture_rect_region(ARCADE if id in ["noah", "nora"] else SHEET, target, source, tint)
 	draw_style_box(glass, panel)
 	if speaker.is_empty():
 		return

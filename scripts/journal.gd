@@ -8,10 +8,17 @@ const NOTES := {
 	"I02.WARN": "I02.WARN", "I03.MARA": "J.MARA", "I04.SWING.FIRST": "J.SWING",
 	"I05.CAFE": "J.CAFE", "I06.PASS2": "I06.PASS2", "I06.STAIRS": "J.STEPS", "I06.CHILD": "I06.CHILD",
 	"II01.PAPER": "J.SIGNATURE", "II01.TICKET": "J.SEAT", "II02.PASS": "J.BALL", "II02.WHEEL": "J.WHEEL",
+	"II03.ALIGN": "J.CLASS", "II03.CITY": "J.CITY", "II04.FRONT": "J.ROUTE", "II04.PAGE": "J.PAGE", "II04.HOME": "J.HOME",
+	"II05.NOTE": "J.BREAKFAST", "II05.LIST": "J.LIST", "II05.WINDOW": "J.GREEN",
+	"II06.STRIP": "J.STRIP", "II07.FACE": "J.NORA", "II07.TICKET": "J.FRIDAY",
+	"II07.SECOND": "J.MESSAGES", "II07.LIGHTS": "J.LIGHTS",
 }
+const ART := {"J.ROUTE": "J.OPEN_MAP", "J.LIST": "J.OPEN_LIST", "J.STRIP": "J.OPEN_STRIP"}
 var entries: Array[String] = []
 var page := 0
 signal closed
+signal illustration_requested(entry: String)
+var route := Button.new()
 var index_scroll := ScrollContainer.new()
 var index_list := VBoxContainer.new()
 var previous := Button.new()
@@ -46,6 +53,7 @@ func _ready() -> void:
 	drawing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	drawing.draw.connect(_sketch)
 	_button(guide, "Controls", Rect2(387, 81, 162, 32), _toggle_guide)
+	_button(route, "Illustration", Rect2(365, 322, 223, 38), func(): illustration_requested.emit(entries[page]))
 	_button(close, "Close", Rect2(731, 81, 105, 32), func(): closed.emit())
 	_button(previous, "Previous", Rect2(365, 400, 158, 36), step.bind(-1))
 	_button(next, "Next", Rect2(660, 400, 158, 36), step.bind(1))
@@ -112,6 +120,7 @@ func _toggle_guide() -> void:
 		_select(page)
 		return
 	reading_guide = true
+	route.hide()
 	guide.text = GameManager.t("HUD.BACK")
 	heading.text = GameManager.t("HUD.GUIDE")
 	note.tab_stops = PackedFloat32Array([136])
@@ -141,7 +150,10 @@ func _select(i: int) -> void:
 	note.text = GameManager.t(entries[i])
 	note.size = Vector2(448, 105)
 	goal.text = GameManager.t("HUD.GOAL") + "\n" + GameManager.objective
-	goal.visible = entries[i] not in ["J.CAFE", "J.PARK", "J.SWING"]
+	route.visible = entries[i] in ART
+	if route.visible:
+		route.text = GameManager.t(ART[entries[i]])
+	goal.visible = not route.visible and entries[i] not in ["J.CAFE", "J.PARK", "J.SWING"]
 	counter.text = "%02d  /  %02d" % [i + 1, entries.size()]
 	previous.disabled = i == 0
 	next.disabled = i == entries.size() - 1
@@ -150,9 +162,17 @@ func _select(i: int) -> void:
 		item.add_theme_color_override("font_color", UI.AMBER if current else UI.PAPER)
 		item.add_theme_stylebox_override("normal", UI.panel(Color("#2a4050") if current else Color("#102231"), UI.AMBER if current else Color.TRANSPARENT))
 		if current:
-			item.grab_focus()
-			index_scroll.ensure_control_visible.call_deferred(item)
+			if route.visible:
+				route.grab_focus()
+			else:
+				item.grab_focus()
+			_scroll_to_page.call_deferred()
 	drawing.queue_redraw()
+
+func _scroll_to_page() -> void:
+	# Opening a map can rebuild the index before deferred layout runs.
+	if visible and page < index_list.get_child_count():
+		index_scroll.ensure_control_visible(index_list.get_child(page))
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#020810bc"))

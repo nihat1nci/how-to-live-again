@@ -2,11 +2,32 @@
 
 *A rain-soaked, top-down psychological narrative adventure about a missing memory and a city caught at 03:17.*
 
-HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You know how to answer before you know your own name.
+Two short knocks, one long. You know how to answer before you know your own name.
+
+[Download v0.0.9 source](https://github.com/nihat1nci/how-to-live-again/archive/refs/tags/v0.0.9.zip) · [Run with Godot 4.8](#install-and-run) · [Release notes](https://github.com/nihat1nci/how-to-live-again/releases/tag/v0.0.9) · [Security policy](SECURITY.md)
 
 ## Current build
 
-**v0.0.7 · Chapter II preview** includes the Prologue, Chapter I and the first two scenes of *Forgotten Memories*. Continue a [v0.0.6](https://github.com/nihat1nci/how-to-live-again/tree/v0.0.6) school save or start a new game. English is the default. The title menu offers Turkish and a still-image mode with instant text.
+**v0.0.9 · Forgotten Memories** includes the Prologue, Chapter I and all seven scenes of Chapter II. The playable story ends at the arcade window. Continue a v0.0.7 school save, return through the library door from a v0.0.8 checkpoint or start a new game. English is the default. The title menu offers Turkish and a still-image mode with instant text.
+
+![Elias between the racing cabinet and Noah's piano in the rain-lit arcade](docs/images/arcade-v0.0.9.png)
+
+### What's new in v0.0.9
+
+- Enter the childhood kitchen, find the list in the bedroom and help the boy open the window. Use the fork-shaped marks on the balcony to guide the vines.
+- Sit beside Noah and listen to an unfinished phrase. The journal keeps the list and the four drawings on the music strip. Both can be reopened.
+- Compare the damaged photograph from the Prologue with the racing game memory. The two messages that follow the ticket have separate checkpoints.
+- The four new locations have their own minimaps. English and Turkish text appears directly on the note, list, strip and ticket.
+
+### Also included from the v0.0.8 preview
+
+- The boy at the corridor window turns towards Elias. He holds the ball before the match and leaves it outside afterwards.
+- Upstairs, turn the class photo until the writing on the cup makes sense. Enlarge it for a closer look. Each correct placement in the model brings back a section of the floor. Progress saves one piece at a time.
+- Compare two drawings of the street, then take the back stairs to the library. You can examine both sides of the map even after returning the book.
+- The new rooms have matching minimaps, English and Turkish dialogue, and journal entries.
+
+<details>
+<summary>Earlier versions and returning features</summary>
 
 ### What's new in v0.0.7
 
@@ -32,7 +53,14 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 - Look for footprints on the wet street and the light in the school window. Character scale, walking animations, reflections and footstep levels have been revised.
 - Use one automatic checkpoint and five manual saves. Language, sound, display, reduced motion and map visibility share one settings screen.
 
+</details>
+
 ## How to play
+
+Follow the objective and the gold diamond on the map. Walk up to an object and press **E** or click it. Open **Journal → How to play** to review the controls.
+
+<details>
+<summary>Step-by-step walkthrough through Chapter II (spoilers)</summary>
 
 1. Approach the TV or cross the room. Read the notebook, open the bedside drawer, read the phone by the sofa and take the photograph from the coffee table. Get close to each object before clicking or pressing E.
 2. Leave through the door on the right. In the hallway, check the noticeboard or take the stairs. The shop and the cat are optional.
@@ -40,7 +68,14 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 4. Use blue focus at the two points on the café glass, moving from left to right. Decide whether to answer the booth, wait or continue on foot.
 5. Cross the underpass twice and compare the sign with its reflection. Watch the school window and enter through the lit front doors.
 6. Open the last door on the right. Read the board, lift the paper by the window and talk to the boy. Return through the left door and meet him at the corridor window.
-7. In the yard, approach the boy to play or inspect the marks on the low step. Copy the rhythm, then return through the door on the left. The preview ends at the upstairs bell.
+7. In the yard, approach the boy to play or inspect the marks on the low step. Copy the rhythm, then return through the door on the left. Follow the bell upstairs.
+8. Inspect the photo on the door. Arrange the three pieces in any order. Use **Undo placement** or **Show one position** if needed. Look at the drawing beside the board.
+9. Take the back stairs. Examine the book, return it to the box and look through the rear door. To revisit the map, open **Journal → The map → Study the map**.
+10. Check the kitchen table if you like. Find the paper under the toy train in the next room and open the window with the boy.
+11. On the balcony, start at the plant and take the twine to the trellis. Follow the music across the courtyard.
+12. Sit beside Noah, then examine the paper under his sandwich. Use the racing cabinet, match the photograph and read both messages. Look out the arcade window.
+
+</details>
 
 ## Controls
 
@@ -50,6 +85,7 @@ HOW TO LIVE AGAIN is a story-driven Godot game. Two short knocks, one long. You 
 | Interact / advance dialogue | E, Enter or left-click an object or dialogue | Bottom face button |
 | Pause | Escape | Menu button |
 | Blue focus | Q after the swing | Left face button (Xbox X / PlayStation Square) |
+| Class photo and model | Q to flip or switch views, arrows and E to select, or click | Left face button, D-pad and bottom face button |
 | Journal | Tab or click the journal button. Pick a note, use the wheel over the text, or press Left/Right. | Y, then D-pad |
 | Phone | P | Right shoulder |
 | Back | Escape | B |
@@ -70,11 +106,11 @@ The game starts in a resizable 1280 x 720 window. Fullscreen and minimize contro
 
 ### Start the game
 
-1. Open `project.godot` in Godot 4.8.
+1. Extract the source ZIP or clone the repository. Import `project.godot` in Godot 4.8.
 2. Wait for the first asset import to finish.
 3. Press **F5** to launch the title screen.
 
-The game currently includes its music, rain and effects in the repository. No separate audio setup is needed to play.
+This is a source release. It includes the artwork, music, rain and sound effects. No separate audio setup or Python installation is needed to play.
 
 ## Progress and saves
 
@@ -98,19 +134,30 @@ See the [audio architecture notes](docs/PROJECT_ARCHITECTURE.md#audio) for detai
 
 ## Validate
 
-Run the headless checks in PowerShell from the project directory. Set `$godot` to your Godot 4.8 console executable; the engine itself is excluded from Git.
+Run the headless checks in PowerShell from the project directory. Set `$godot` to your own Godot 4.8 console executable. The temporary profile keeps test saves separate from your player saves.
 
 ```powershell
-$godot = ".\.tools\Godot_v4.8-stable_win64_console.exe"
-& $godot --headless --path . --import
-& $godot --headless --path . --script res://tests/smoke_test.gd
-& $godot --headless --path . res://tests/gameplay_flow_test.tscn
-& $godot --headless --path . --fixed-fps 60 res://tests/progression_test.tscn
-& $godot --headless --path . --fixed-fps 60 res://tests/walk_test.tscn
-& $godot --headless --path . --fixed-fps 60 res://tests/polish_test.tscn
+$godot = "C:\Godot\Godot_v4.8-stable_win64_console.exe"
+$previousProfile = $env:APPDATA
+try {
+    $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid())) -ErrorAction Stop).FullName
+    & $godot --headless --path . --import
+    if ($LASTEXITCODE) { throw "Import failed" }
+    & $godot --headless --path . --script res://tests/smoke_test.gd
+    if ($LASTEXITCODE) { throw "Smoke test failed" }
+    foreach ($suite in "gameplay_flow", "walk", "polish", "progression") {
+        $rates = if ($suite -eq "progression") { 30, 60, 120 } else { 60 }
+        foreach ($fps in $rates) {
+            & $godot --headless --path . --fixed-fps $fps "res://tests/${suite}_test.tscn"
+            if ($LASTEXITCODE) { throw "$suite failed at $fps FPS" }
+        }
+    }
+} finally {
+    $env:APPDATA = $previousProfile
+}
 ```
 
-The tests cover scene loading, keyboard and mouse interaction, blocked early clues, older saves, three phone routes, both crossings, blue focus, chapter completion, save deletion and recovery, audio cues and volume settings. They also check both languages, map coordinates, rain direction, reach poses, the timed guide, journal navigation and the size and placement of phone and choice panels.
+The keyboard walkthrough runs from waking up to the arcade window. Progression checks cover story order, alternate routes, puzzle retries, old saves, recovery and checkpoints between messages. The interface checks cover both languages, maps, the journal, dialogue and choice panels. See the [test results and known limits](docs/DEVELOPMENT_STATUS.md).
 
 ## Project documentation
 
@@ -118,6 +165,7 @@ The tests cover scene loading, keyboard and mouse interaction, blocked early clu
 - [Turkish walkthrough, test results and proposed releases](docs/DEVELOPMENT_STATUS.md)
 - [Story v2 scene mapping and acceptance tests in Turkish](docs/STORY_V2.md)
 - [Visual assets and placement notes](docs/ART.md)
+- [Security policy and reporting guidance](SECURITY.md)
 
 ## License
 

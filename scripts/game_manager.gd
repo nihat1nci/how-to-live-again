@@ -7,7 +7,9 @@ const Words := preload("res://scripts/story_text.gd")
 const ROOM := "res://scenes/apartment.tscn"
 const CITY := "res://scenes/exterior.tscn"
 const MENU := "res://scenes/main_menu.tscn"
-const PLACES := ["room", "hall", "street", "market", "park", "school", "corridor", "classroom", "yard"]
+const PLACES := ["room", "hall", "street", "market", "park", "school", "corridor", "classroom", "yard", "upper", "library",
+	"kitchen", "bedroom", "balcony", "arcade"]
+const PIECES := ["II03.WINDOW", "II03.DESK", "II03.PLANT"]
 const LIFE := ["cat_trust", "bank_help", "watered", "played_ball", "concert", "shared_tea"]
 const SETTINGS := "user://htla_story.cfg"
 var settings_path := SETTINGS
@@ -31,7 +33,20 @@ const REWARDS := {
 	"II01.PAPER": {"memories": ["signature"], "world_flags": ["full_name_known"]},
 	"II01.TICKET": {"memories": ["window_seat"]},
 	"II02.PASS": {"world_flags": ["played_ball"]},
-	"II02.WHEEL": {"memories": ["wheel"]},
+	"II02.WHEEL": {"memories": ["wheel"], "melody_parts": ["wheel"]},
+	"II03.ALIGN": {"inventory": ["class_photo"]},
+	"II03.CITY": {"memories": ["city_drafts"]},
+	"II04.FRONT": {"inventory": ["map_copy"], "world_flags": ["nora_known"]},
+	"II04.PAGE": {"memories": ["page"], "melody_parts": ["page"]},
+	"II04.RETURN": {"world_flags": ["home_open"]},
+	"II05.NOTE": {"inventory": ["breakfast_note"]},
+	"II05.LIST": {"inventory": ["holiday_list"]},
+	"II05.WINDOW": {"abilities": ["green"]},
+	"II05.LINK": {"world_flags": ["courtyard_open"]},
+	"II06.STRIP": {"inventory": ["music_strip"]},
+	"II07.FACE": {"memories": ["nora_face"]},
+	"II07.TICKET": {"world_flags": ["friday_platform"]},
+	"II07.LIGHTS": {"world_flags": ["hospital_lit"]},
 }
 # The same prerequisites drive world interactions, rewards and save replay.
 const NEEDS := {
@@ -50,6 +65,17 @@ const NEEDS := {
 	"II01.TICKET": ["II01.PAPER"], "II02.PASS": ["II01.TICKET"],
 	"II02.MATCH": ["II01.TICKET"], "II02.WHEEL": ["II02.MATCH"],
 	"II02.UPSTAIRS": ["II02.WHEEL"],
+	"II03.ENTRY": ["II02.UPSTAIRS"], "II03.ALIGN": ["II03.ENTRY"],
+	"II03.WINDOW": ["II03.ALIGN"], "II03.DESK": ["II03.ALIGN"], "II03.PLANT": ["II03.ALIGN"],
+	"II03.LESSON": PIECES, "II03.CITY": ["II03.LESSON"],
+	"II04.FRONT": ["II03.CITY"], "II04.PAGE": ["II04.FRONT"],
+	"II04.RETURN": ["II04.FRONT"], "II04.HOME": ["II04.RETURN"],
+	"II05.ARRIVE": ["II04.HOME"], "II05.NOTE": ["II05.ARRIVE"], "II05.LIST": ["II05.ARRIVE"],
+	"II05.WINDOW": ["II05.LIST"], "II05.SHOOT": ["II05.WINDOW"], "II05.LINK": ["II05.SHOOT"],
+	"II06.SEAT": ["II05.LINK"], "II06.STRIP": ["II06.SEAT"],
+	"II07.RACE": ["II06.STRIP"], "II07.FACE": ["II07.RACE", "P02.PHOTO"],
+	"II07.TICKET": ["II07.FACE", "P03.DRAWER"], "II07.FIRST": ["II07.TICKET"],
+	"II07.SECOND": ["II07.FIRST"], "II07.LIGHTS": ["II07.SECOND"],
 }
 
 var paused := false
@@ -106,7 +132,7 @@ func t(key: String) -> String:
 	var value: String = Words.LINES[key][language]
 	value = value.replace("@", hero_name())
 	var separator := value.find(" — ")
-	if separator > 0:
+	if separator > 0 and not key.begins_with("INK."):
 		return value.left(separator) + ": “" + value.substr(separator + 3) + "”"
 	return value
 
@@ -189,10 +215,52 @@ func pending_park_task() -> String:
 		return "I03.BOARD_TASK"
 	return ""
 
+func floor_count() -> int:
+	var count := 0
+	for id in PIECES:
+		if seen(id): count += 1
+	return count
+
+func floor_edge() -> float:
+	return 216.0 + floor_count() * 248.0
+
 func refresh_objective() -> void:
 	var beat := "P01"
 	var target := "P01.OBJECTIVE"
-	if state.checkpoint_id in ["corridor", "classroom", "yard"]:
+	if state.checkpoint_id == "upper":
+		beat = "II03"
+		target = "II03.PHOTO"
+		if seen("II03.CITY"): target = "II03.DOWN"
+		elif floor_count() == 3: target = "II03.DRAWING"
+		elif seen("II03.ALIGN"): target = "II03.MODEL"
+	elif state.checkpoint_id == "library":
+		beat = "II04"
+		target = "II04.BOOK"
+		if seen("II04.HOME"): target = "II05.ENTER"
+		elif seen("II04.RETURN"): target = "II04.DOOR"
+		elif seen("II04.FRONT"): target = "II04.DROP"
+	elif state.checkpoint_id in ["kitchen", "bedroom", "balcony"]:
+		beat = "II05"
+		target = "II05.ROOM"
+		if state.checkpoint_id == "bedroom":
+			target = "II05.DRAWER"
+			if seen("II05.WINDOW"): target = "II05.OUT"
+			elif seen("II05.LIST"): target = "II05.LIFT"
+		elif state.checkpoint_id == "balcony":
+			target = "II05.POT"
+			if seen("II05.LINK"): target = "II05.GATE"
+			elif seen("II05.SHOOT"): target = "II05.TIE"
+	elif state.checkpoint_id == "arcade":
+		beat = "II07" if seen("II06.STRIP") else "II06"
+		target = "II06.PIANO"
+		if seen("II07.LIGHTS"): target = "II07.END"
+		elif seen("II07.SECOND"): target = "II07.GLASS"
+		elif seen("II07.TICKET"): target = "II07.PHONE"
+		elif seen("II07.FACE"): target = "II07.FRIDAY"
+		elif seen("II07.RACE"): target = "II07.MATCH"
+		elif seen("II06.STRIP"): target = "II07.PLAY"
+		elif seen("II06.SEAT"): target = "II06.PAPER"
+	elif state.checkpoint_id in ["corridor", "classroom", "yard"]:
 		beat = "II02" if seen("II01.TICKET") else "II01"
 		target = school_objective()
 	elif seen("I06.SCHOOL"):
@@ -268,6 +336,12 @@ func can_enter(place: String) -> bool:
 	if place == "corridor": return seen("I06.CHILD")
 	if place == "classroom": return seen("II01.BELL")
 	if place == "yard": return seen("II01.TICKET")
+	if place == "upper": return seen("II02.UPSTAIRS")
+	if place == "library": return seen("II03.CITY")
+	if place == "kitchen": return seen("II04.HOME")
+	if place == "bedroom": return seen("II05.ARRIVE")
+	if place == "balcony": return seen("II05.WINDOW")
+	if place == "arcade": return seen("II05.LINK")
 	if place == "park": return seen("I02.WARN") and crossing != 2
 	return place in ["street", "market", "hall"]
 

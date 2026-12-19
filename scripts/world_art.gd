@@ -9,6 +9,15 @@ const LOST := preload("res://assets/art/lost.png")
 const PASSAGE := preload("res://assets/art/passage.png")
 const ART := preload("res://assets/art/chapter_one.png")
 const SCHOOL := preload("res://assets/art/school_days.png")
+const WING := preload("res://assets/art/school_wing.png")
+const ECHOES := preload("res://assets/art/school_echoes.png")
+const ROUTES := preload("res://assets/art/paper_routes.png")
+const PIECES := preload("res://assets/art/class_pieces.png")
+const CHILDHOOD := preload("res://assets/art/childhood.png")
+const OPEN := preload("res://assets/art/childhood_open.png")
+const PIANO_ROOM := preload("res://assets/art/piano_room.png")
+const ROOMS := {"kitchen": Vector2.ZERO, "bedroom": Vector2.RIGHT, "balcony": Vector2.DOWN}
+const CHANGED := {"kitchen": "II05.NOTE", "bedroom": "II05.WINDOW", "balcony": "II05.LINK"}
 const SCHOOL_CELLS := {"corridor": Vector2.ZERO, "classroom": Vector2.RIGHT, "yard": Vector2.DOWN}
 const GARDEN := preload("res://assets/art/garden.png")
 const CARS := preload("res://assets/art/people_and_car.png")
@@ -21,12 +30,43 @@ static func extent(place: String) -> Vector2:
 	if place == "room": return Vector2(1280, 720)
 	return Vector2(960, 540)
 
-static func background(canvas: CanvasItem, place: String, reveal := 0.0) -> void:
+static func background(canvas: CanvasItem, place: String, reveal := 0.0, show_actors := true) -> void:
 	var bounds := Rect2(Vector2.ZERO, extent(place))
 	if place == "room" or place == "park":
 		canvas.draw_texture_rect(ROOM if place == "room" else GARDEN, bounds, false)
 	elif place == "street":
 		_street(canvas, bounds, reveal)
+	elif place == "upper":
+		var whole := GameManager.floor_count() == 3
+		var cell := Rect2(3, 3, 829, 463)
+		canvas.draw_texture_rect_region(WING if whole else ECHOES, bounds, cell)
+		var ratio := cell.size / bounds.size
+		if not whole and GameManager.floor_count() > 0:
+			# Follow the staggered ends of the parquet instead of a vertical cut.
+			const ENDS := [33, 18, 39, 23, 25, 15, 31, 12, 6, 20, 7, 12, 3, 16]
+			for i in ENDS.size():
+				var board := Rect2(0, 365 + i * 13, GameManager.floor_edge() + ENDS[i], 13)
+				board.size.y = minf(board.size.y, 540 - board.position.y)
+				canvas.draw_texture_rect_region(WING, board, Rect2(cell.position + board.position * ratio, board.size * ratio))
+		if not whole and GameManager.reflection_active:
+			# Reflect the wall and furniture together, leaving the two doors in place.
+			var wall := Rect2(143, 0, 701, 386)
+			var source := Rect2(cell.position + wall.position * ratio, wall.size * ratio)
+			wall.size.x *= -1
+			canvas.draw_texture_rect_region(WING, wall, source)
+		if not whole:
+			canvas.draw_texture_rect_region(PIECES, Rect2(190, 343, 94, 65), Rect2(628, 731, 622, 432))
+	elif place == "library":
+		canvas.draw_texture_rect_region(ECHOES if GameManager.seen("II04.RETURN") else WING, bounds, Rect2(839, 3, 828, 463))
+	elif place == "arcade":
+		var cell := Vector2.RIGHT if GameManager.seen("II06.STRIP") else Vector2.ZERO
+		if GameManager.seen("II07.SECOND"): cell = Vector2.DOWN
+		if not show_actors: cell = Vector2.ONE
+		canvas.draw_texture_rect_region(PIANO_ROOM, bounds, Rect2(cell * Vector2(836, 470) + Vector2(3, 3), Vector2(830, 464)))
+	elif place in ROOMS:
+		var art := OPEN if GameManager.seen(CHANGED[place]) else CHILDHOOD
+		var cell := Rect2(ROOMS[place] * Vector2(836, 470) + Vector2(3, 3), Vector2(830, 464))
+		canvas.draw_texture_rect_region(art, bounds, cell)
 	elif place in SCHOOL_CELLS:
 		canvas.draw_texture_rect_region(SCHOOL, bounds, Rect2(SCHOOL_CELLS[place] * Vector2(836, 470) + Vector2(3, 3), Vector2(830, 464)))
 	elif place in CELLS:

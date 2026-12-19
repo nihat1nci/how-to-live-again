@@ -7,6 +7,7 @@ signal choice_selected(choice_index: int)
 
 const TYPEWRITER_SPEED := 34.0
 const UI := preload("res://scripts/night_ui.gd")
+const WorldArt := preload("res://scripts/world_art.gd")
 const AudioSettings := preload("res://scripts/audio_settings.gd")
 
 @onready var objective_label: Label = $ObjectivePanel/ObjectiveLabel
@@ -40,6 +41,9 @@ var previous_focus: Control
 var minimap := preload("res://scripts/minimap.gd").new()
 var notes_button := Button.new()
 var journal := preload("res://scripts/journal.gd").new()
+var model := preload("res://scripts/class_model.gd").new()
+var ink := preload("res://scripts/keepsake_ink.gd").new()
+var signatures := Control.new()
 var skippable := false
 var skipped := false
 var hint := Label.new()
@@ -54,15 +58,38 @@ var choice_box: StyleBox
 
 func memory_frame(index: int) -> void:
 	handwriting.hide()
+	ink.hide()
+	signatures.hide()
 	memory_image.visible = index >= 0
 	objective_panel.visible = index < 0 and not GameManager.objective.is_empty()
 	reflection_overlay.visible = index < 0 and GameManager.reflection_active
 	if index >= 0:
-		var image := AtlasTexture.new()
-		image.atlas = preload("res://assets/art/memories.png")
-		var cell := image.atlas.get_size() / 2
-		image.region = Rect2(Vector2(index % 2, floori(index / 2.0)) * cell + Vector2(2, 2), cell - Vector2(4, 4))
-		memory_image.texture = image
+		illustration(preload("res://assets/art/memories.png"), index)
+
+func illustration(atlas: Texture2D, index: int) -> void:
+	var image := AtlasTexture.new()
+	image.atlas = atlas
+	var cell := atlas.get_size() / 2
+	image.region = Rect2(Vector2(index % 2, floori(index / 2.0)) * cell + Vector2(2, 2), cell - Vector2(4, 4))
+	memory_image.texture = image
+	memory_image.show()
+	objective_panel.hide()
+	reflection_overlay.hide()
+	signatures.visible = atlas == WorldArt.ROUTES and index == 2
+	ink.display(atlas, index)
+
+func _draw_signatures() -> void:
+	var graphite := Color("#473b3a")
+	var pen := handwriting.get_theme_font("font")
+	signatures.draw_string(pen, Vector2(234, 481), "Elias Ward", HORIZONTAL_ALIGNMENT_LEFT, 199, 28, graphite)
+	signatures.draw_string(pen, Vector2(610, 479), "Nora", HORIZONTAL_ALIGNMENT_LEFT, 145, 30, graphite)
+	var x := 433.0
+	for width in [46, 46, 23]:
+		var wave := PackedVector2Array()
+		for i in 25:
+			wave.append(Vector2(x + i * width / 24.0, 471 - sin(i * TAU / 24) * 6))
+		signatures.draw_polyline(wave, Color("#315d7d"), 2.5, true)
+		x += width + 8
 
 func school_memory(paper: bool) -> void:
 	memory_image.show()
@@ -93,6 +120,7 @@ func _ready() -> void:
 	add_child(memory_image)
 	move_child(memory_image, 0)
 	memory_image.add_child(handwriting)
+	memory_image.add_child(ink)
 	handwriting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	handwriting.anchor_left = 0.19
 	handwriting.anchor_right = 0.81
@@ -105,6 +133,13 @@ func _ready() -> void:
 	handwriting.add_theme_color_override("font_color", Color("#44322d"))
 	handwriting.hide()
 	$ChoicePanel/ChoiceHint.text = "←   /   →      E"
+	memory_image.add_child(signatures)
+	signatures.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	signatures.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	signatures.draw.connect(_draw_signatures)
+	signatures.hide()
+	add_child(model)
+	move_child(model, $PauseShade.get_index())
 	notes_button.name = "JournalButton"
 	notes_button.focus_mode = Control.FOCUS_NONE
 	notes_button.pressed.connect(show_notes)
@@ -119,6 +154,7 @@ func _ready() -> void:
 	move_child(minimap, notes_button.get_index())
 	_layout()
 	journal.closed.connect(_close_notes)
+	journal.illustration_requested.connect(_journal_art)
 	GameManager.language_changed.connect(_translate)
 	_translate(false)
 	journal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -300,6 +336,8 @@ func _layout() -> void:
 	dialogue_panel.size = lines + Vector2(38, 40)
 	dialogue_panel.pivot_offset = dialogue_panel.size * 0.5
 	dialogue_panel.position = Vector2(roundf((viewport.x - dialogue_panel.size.x) / 2.0), viewport.y - dialogue_panel.size.y - 22)
+	if signatures.visible:
+		dialogue_panel.position.y = 16
 	dialogue_label.size = lines
 	dialogue_label.position = Vector2(19, 11)
 	if conversation.visible and not choice_active:
@@ -355,6 +393,8 @@ func _layout_choices(viewport: Vector2) -> void:
 	var inner := (column + 10) * count - 10
 	choice_panel.size = Vector2(inner + 28, content.y + 71)
 	choice_panel.position = Vector2(roundf((viewport.x - choice_panel.size.x) * 0.5), viewport.y - choice_panel.size.y - 18)
+	if signatures.visible:
+		choice_panel.position.y = 16
 	choice_label.size = Vector2(inner, content.y)
 	choice_label.position = Vector2(14, 7)
 	$ChoicePanel/ChoiceHint.position = Vector2(14, content.y + 8)
@@ -378,7 +418,7 @@ func _process(delta: float) -> void:
 	hint.visible = free_roam and tip_seconds > 0
 	notes_button.visible = free_roam
 	minimap.visible = free_roam and GameManager.minimap_enabled
-	objective_panel.visible = not conversation.visible and not memory_image.visible and not GameManager.objective.is_empty()
+	objective_panel.visible = not model.visible and not conversation.visible and not memory_image.visible and not GameManager.objective.is_empty()
 	$ReflectionOverlay/ModeLabel.visible = not GameManager.minimap_enabled
 	notes_button.modulate = Color.WHITE if GameManager.minimap_enabled else Color("#ffe4ba")
 	if not dialogue_active or GameManager.paused or choice_active:
@@ -417,6 +457,38 @@ func _close_notes() -> void:
 	journal.hide()
 	GameManager.dialogue_active = false
 
+func _journal_art(entry: String) -> void:
+	_close_notes()
+	if entry == "J.ROUTE":
+		open_map(true)
+	else:
+		illustration(ink.Story.PAPER if entry == "J.STRIP" else ink.Story.DETAILS, 1)
+		say([entry], _return_to_page.bind(entry))
+
+func _return_to_page(entry: String) -> void:
+	memory_frame(-1)
+	show_notes()
+	journal._select(journal.entries.find(entry))
+
+func open_map(from_journal := false) -> void:
+	illustration(WorldArt.ROUTES, 2)
+	ask("II04.TURN", "II04.FLIP", "II04.KEEP", _map_choice.bind(from_journal))
+
+func _map_choice(answer: int, from_journal: bool) -> void:
+	if answer == 0:
+		illustration(WorldArt.ROUTES, 3)
+		Sound.play("page")
+		say(["II04.ROOMS", "II04.EVENING", "II04.PIANO", "II04.DREAM"], _put_away_map.bind(true, from_journal))
+	else:
+		_put_away_map(false, from_journal)
+
+func _put_away_map(read_back: bool, from_journal: bool) -> void:
+	memory_frame(-1)
+	if read_back:
+		GameManager.record("II04.PAGE")
+	if from_journal:
+		_return_to_page("J.ROUTE")
+
 func show_notes() -> void:
 	if GameManager.paused or GameManager.dialogue_active:
 		return
@@ -427,9 +499,25 @@ func show_notes() -> void:
 func _input(event: InputEvent) -> void:
 	if GameManager.paused:
 		return
+	if model.visible:
+		var focus := get_viewport().gui_get_focus_owner()
+		if event.is_action_pressed("pause"):
+			toggle_pause()
+		elif event.is_action_pressed("back"):
+			model.finish()
+		elif event.is_action_pressed("reflect"):
+			model.change_view()
+		elif event.is_action_pressed("interact") and focus is Button and model.is_ancestor_of(focus) and not focus.disabled:
+			focus.pressed.emit()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if journal.visible:
 		if event.is_action_pressed("journal") or event.is_action_pressed("back") or event.is_action_pressed("pause"):
 			_close_notes()
+		elif event.is_action_pressed("interact") and journal.route.has_focus():
+			journal.route.pressed.emit()
 		elif event.is_action_pressed("interact") and journal.guide.has_focus():
 			journal.guide.pressed.emit()
 		elif event.is_action_pressed("ui_left") or event.is_action_pressed("move_left"):
@@ -456,6 +544,8 @@ func _input(event: InputEvent) -> void:
 	elif not GameManager.dialogue_active and event.is_action_pressed("phone"):
 		if GameManager.has_item("phone"):
 			var message := "I06.PASS2" if GameManager.seen("I06.PASS2") else ("I04.VOICE" if GameManager.reflection_unlocked else "HUD.NO_MSG")
+			if GameManager.seen("II07.SECOND"):
+				message = "II07.SECOND"
 			show_story_phone(message)
 		else:
 			say(["HUD.NO_PHONE"])
@@ -464,7 +554,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if journal.visible:
+	if journal.visible or (model.visible and not GameManager.paused):
 		return
 	if event.is_action_pressed("pause"):
 		toggle_pause()

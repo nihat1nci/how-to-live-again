@@ -199,7 +199,12 @@ func _photo() -> void:
 	if GameManager.has_item("photo"):
 		_say(["P02.BACK"])
 	elif GameManager.prerequisites_met("P02.PHOTO"):
-		hud.say(["P02.PHOTO", "P02.FACE", "P02.BACK", "P02.KEEP"], _finish_beat.bind("P02.PHOTO"))
+		hud.illustration(preload("res://assets/art/keepsakes.png"), 2)
+		hud.say(["P02.PHOTO", "P02.FACE", "P02.BACK", "P02.KEEP"], _keep_photo)
+
+func _keep_photo() -> void:
+	hud.memory_frame(-1)
+	_finish_beat("P02.PHOTO")
 
 func _mirror() -> void:
 	if GameManager.record("P02.MIRROR"):
